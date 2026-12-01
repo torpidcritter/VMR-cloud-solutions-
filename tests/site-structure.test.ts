@@ -15,7 +15,7 @@ const pageExists = (href: string) => {
 
 describe("navigation", () => {
   it("has the required main navigation items in order", () => {
-    expect(mainNav.map((n) => n.label)).toEqual(["Home", "About Us", "Services", "SAP Expertise", "Our Clients", "Contact Us"]);
+    expect(mainNav.map((n) => n.label)).toEqual(["Home", "About Us", "Services", "SAP Expertise", "Our Clients", "Careers", "Contact Us"]);
     expect(candidateCta.href).toBe("/upload-cv");
   });
 
