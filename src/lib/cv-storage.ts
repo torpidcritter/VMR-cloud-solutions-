@@ -7,9 +7,11 @@ import path from "node:path";
  * Private storage for CV submissions.
  *
  * Production (Vercel): a *private* Vercel Blob store. Connect one to the
- * project (Storage → Create → Blob → access "Private"); Vercel then adds
- * BLOB_READ_WRITE_TOKEN to the environment. Private blobs have no public
- * URL and can only be read with the store token or from the Vercel dashboard.
+ * project (Storage → Create → Blob → access "Private"). Depending on how the
+ * store was connected, Vercel adds BLOB_STORE_ID (the function then signs in
+ * with its own Vercel OIDC token) or BLOB_READ_WRITE_TOKEN, possibly under a
+ * custom prefix (MYSTORE_STORE_ID, MYSTORE_READ_WRITE_TOKEN). Private blobs
+ * have no public URL and can only be read by the site or from the dashboard.
  *
  * Self-hosted servers: CV_STORAGE=local writes to CV_LOCAL_DIR (default
  * ./.data/cv-submissions, outside /public, never served). Not available on
@@ -24,8 +26,32 @@ type Driver = "vercel-blob" | "local";
 
 export function storageDriver(): Driver | null {
   if (process.env.CV_STORAGE === "local" && !process.env.VERCEL) return "local";
-  if (process.env.BLOB_READ_WRITE_TOKEN) return "vercel-blob";
+  if (blobAuth()) return "vercel-blob";
   return null;
+}
+
+type BlobAuth = { token?: string; storeId?: string };
+
+/**
+ * How to reach the Blob store, or null if none is connected. The default
+ * names (BLOB_READ_WRITE_TOKEN, BLOB_STORE_ID) are read by @vercel/blob
+ * itself; a store connected under another prefix is passed explicitly. If
+ * several stores are connected, the first by variable name is used, so the
+ * choice never changes between requests.
+ */
+export function blobAuth(): BlobAuth | null {
+  const env = process.env;
+  if (env.BLOB_READ_WRITE_TOKEN?.trim() || env.BLOB_STORE_ID?.trim()) return {};
+  const names = Object.keys(env).sort();
+  const token = names.find((k) => k.endsWith("_READ_WRITE_TOKEN") && env[k]?.trim().startsWith("vercel_blob_rw_"));
+  if (token) return { token: env[token]!.trim() };
+  const store = names.find((k) => k.endsWith("_STORE_ID") && env[k]?.trim().startsWith("store_"));
+  if (store) return { storeId: env[store]!.trim() };
+  return null;
+}
+
+function auth(): BlobAuth {
+  return blobAuth() ?? {};
 }
 
 export function isStorageConfigured() {
@@ -64,7 +90,7 @@ export async function storeCv({
   }
 
   const { put } = await import("@vercel/blob");
-  const common = { access: "private" as const, addRandomSuffix: false, allowOverwrite: false };
+  const common = { ...auth(), access: "private" as const, addRandomSuffix: false, allowOverwrite: false };
   await put(cvPath, file, { ...common, contentType });
   await put(recordPath, json, { ...common, contentType: "application/json" });
   return { id, driver, cvPath, recordPath };
@@ -83,7 +109,7 @@ export async function storeResume({ file, ext, contentType }: { file: Buffer; ex
     return { driver, path: filePath };
   }
   const { put } = await import("@vercel/blob");
-  await put(filePath, file, { access: "private", addRandomSuffix: false, allowOverwrite: false, contentType });
+  await put(filePath, file, { ...auth(), access: "private", addRandomSuffix: false, allowOverwrite: false, contentType });
   return { driver, path: filePath };
 }
 
@@ -100,7 +126,7 @@ export async function storeCandidateFile({ file, ext, contentType }: { file: Buf
     return { driver, path: filePath };
   }
   const { put } = await import("@vercel/blob");
-  await put(filePath, file, { access: "private", addRandomSuffix: false, allowOverwrite: false, contentType });
+  await put(filePath, file, { ...auth(), access: "private", addRandomSuffix: false, allowOverwrite: false, contentType });
   return { driver, path: filePath };
 }
 
@@ -126,7 +152,7 @@ export async function readStoredFile(filePath: string): Promise<{ body: Readable
     }
   }
   const { get } = await import("@vercel/blob");
-  const res = await get(filePath, { access: "private", useCache: false });
+  const res = await get(filePath, { ...auth(), access: "private", useCache: false });
   if (!res || res.statusCode !== 200) return null;
   return { body: res.stream, contentType: res.blob.contentType, size: res.blob.size };
 }
@@ -141,7 +167,7 @@ export async function deleteStoredFile(filePath: string) {
     return;
   }
   const { del } = await import("@vercel/blob");
-  await del(filePath);
+  await del(filePath, auth());
 }
 
 const SUBMISSION_CV = /^(cv-submissions\/\d{4}\/\d{2}\/[0-9a-f-]{36})\/cv\.(pdf|docx?)$/;
@@ -165,7 +191,7 @@ export async function deleteSubmissionRecord(cvPath: string) {
     return;
   }
   const { del } = await import("@vercel/blob");
-  await del(recordPath);
+  await del(recordPath, auth());
 }
 
 /**
@@ -199,7 +225,7 @@ export async function listStoredFiles(): Promise<{ path: string; uploadedAt: Dat
   for (const prefix of ["cv-submissions/", "applications/", "candidates/"]) {
     let cursor: string | undefined;
     do {
-      const page = await list({ prefix, cursor, limit: 1000 });
+      const page = await list({ ...auth(), prefix, cursor, limit: 1000 });
       for (const b of page.blobs) out.push({ path: b.pathname, uploadedAt: new Date(b.uploadedAt) });
       cursor = page.hasMore ? page.cursor : undefined;
     } while (cursor);
@@ -217,7 +243,7 @@ export async function deleteAnyStoredPath(filePath: string) {
       await rm(path.join(localRoot(), filePath), { force: true });
     } else if (driver) {
       const { del } = await import("@vercel/blob");
-      await del(filePath);
+      await del(filePath, auth());
     }
   }
 }

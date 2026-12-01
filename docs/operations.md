@@ -9,7 +9,7 @@ Written for whoever looks after the Vercel and Neon accounts.
 | --- | --- | --- |
 | Website and admin panel | Vercel (Next.js) | Code only |
 | Database | Neon Postgres (`DATABASE_URL`) | Applications, candidates, openings, clients, users, audit log, email queue |
-| Resumes | Vercel Blob, private (`BLOB_READ_WRITE_TOKEN`) | Uploaded CV files and their JSON records |
+| Resumes | Vercel Blob, private (`BLOB_STORE_ID` or `BLOB_READ_WRITE_TOKEN`, added when the store is connected) | Uploaded CV files and their JSON records |
 | Email | Your SMTP server (`SMTP_*`, `MAIL_FROM`) | Nothing is stored there by the site |
 | Daily job | Vercel Cron → `/api/cron/reminders` (`CRON_SECRET`) | Reminders, email retries, audit clean-up |
 
@@ -58,7 +58,7 @@ and appear in Vercel → Logs. Useful events to search for:
 | --- | --- |
 | `careers.save_failed`, `cv.save_failed` | A submission couldn't be saved to the database (it was still emailed if email works) |
 | `careers.storage_failed`, `cv.storage_failed` | A resume couldn't be written to Blob storage |
-| `careers.resume_not_kept` | A resume could neither be stored nor emailed, so the application was refused and the applicant asked to try again. Check `BLOB_READ_WRITE_TOKEN` and SMTP |
+| `careers.resume_not_kept` | A resume could neither be stored nor emailed, so the application was refused and the applicant asked to try again. Check that a Blob store is connected to the project and that SMTP is set up |
 | `careers.notify_failed`, `cv.notify_failed` | The team email failed; if the submission was saved, it was queued (`outbox.queued`) |
 | `careers.not_saved`, `cv.not_recorded` | Neither the database nor email took a submission (the applicant was told to try again, or the CV is only in storage) |
 | `outbox.retry_failed`, `outbox.gave_up` | A queued email failed again, or failed its last attempt; see below |
