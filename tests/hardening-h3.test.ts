@@ -19,7 +19,16 @@ process.env.MAIL_TRANSPORT = "log";
 process.env.CRON_SECRET = "h3-cron-secret-123456";
 
 const sendMail = vi.fn();
-vi.mock("@/lib/mailer", async (orig) => ({ ...(await orig<typeof import("@/lib/mailer")>()), sendMail: (...a: unknown[]) => sendMail(...a) }));
+const mailOff = { on: false };
+vi.mock("@/lib/mailer", async (orig) => {
+  const m = await orig<typeof import("@/lib/mailer")>();
+  return { ...m, sendMail: (...a: unknown[]) => sendMail(...a), isMailConfigured: () => !mailOff.on && m.isMailConfigured() };
+});
+const failStore = { on: false };
+vi.mock("@/lib/cv-storage", async (orig) => {
+  const m = await orig<typeof import("@/lib/cv-storage")>();
+  return { ...m, storeResume: (...a: Parameters<typeof m.storeResume>) => (failStore.on ? Promise.reject(new Error("blob store unavailable")) : m.storeResume(...a)) };
+});
 const failSave = { on: false };
 vi.mock("@/lib/data/applications", async (orig) => {
   const m = await orig<typeof import("@/lib/data/applications")>();
@@ -37,6 +46,8 @@ beforeAll(async () => {
 beforeEach(() => {
   sendMail.mockReset().mockResolvedValue(undefined);
   failSave.on = false;
+  failStore.on = false;
+  mailOff.on = false;
 });
 
 let ip = 0;
@@ -114,6 +125,27 @@ describe("Recovery: the database or the mail server is down", () => {
     const res = await POST(careers());
     expect(res.status).toBe(503);
     expect((await res.json()).ok).toBe(false);
+  });
+
+  it("does not save an application without its resume when the resume can't be stored and email is off", async () => {
+    const { POST } = await import("@/app/api/careers/route");
+    failStore.on = true;
+    mailOff.on = true;
+    const email = "lost.resume@example.test";
+    const res = await POST(careers({ email }));
+    expect(res.status).toBe(503);
+    expect((await res.json()).error).toMatch(/upload your resume/);
+    const conn = await db();
+    expect(await conn.query(`SELECT 1 FROM candidates WHERE email = $1`, [email])).toHaveLength(0);
+    expect(sendMail).not.toHaveBeenCalled();
+  });
+
+  it("still saves the application when the resume can't be stored but email works", async () => {
+    const { POST } = await import("@/app/api/careers/route");
+    failStore.on = true;
+    const res = await POST(careers());
+    expect(res.status).toBe(200);
+    expect(sendMail.mock.calls[0][0].attachments).toHaveLength(1);
   });
 });
 

@@ -67,6 +67,14 @@ export async function POST(req: Request) {
     }
   }
 
+  // The resume must end up somewhere the team can open it. If it could neither
+  // be stored nor emailed, saving the application would lose it: ask the
+  // applicant to try again instead.
+  if (!resumeRef && !willEmail) {
+    log("error", "careers.resume_not_kept", { storage: isStorageConfigured() ? "failed" : "not_configured", email: "not_configured" });
+    return NextResponse.json({ ok: false, error: "We couldn't upload your resume just now. Please try again in a few minutes." }, { status: 503 });
+  }
+
   const submittedAt = new Date().toISOString();
   let closed = false;
   const saved = await saveSubmission("careers", async () => {

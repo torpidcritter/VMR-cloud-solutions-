@@ -145,7 +145,7 @@ export default async function ApplicationPage({ params, searchParams }: { params
                 <p className="text-sm text-muted">A resume is on file. Your role can&apos;t download resumes.</p>
               )
             ) : (
-              <p className="text-sm text-muted">No resume stored with this application{a.source === "talent" ? ". Resumes the team uploaded are on the candidate's profile" : a.source !== "cv_upload" ? " (it was sent by email)" : ""}.</p>
+              <p className="text-sm text-muted">No resume file is stored with this application.{a.source === "talent" ? " Resumes the team uploaded are on the candidate's profile." : a.source !== "cv_upload" ? " If application emails were switched on when it arrived, the resume is attached to that email." : ""}</p>
             )}
           </Panel>
 

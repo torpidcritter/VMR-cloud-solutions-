@@ -58,6 +58,7 @@ and appear in Vercel → Logs. Useful events to search for:
 | --- | --- |
 | `careers.save_failed`, `cv.save_failed` | A submission couldn't be saved to the database (it was still emailed if email works) |
 | `careers.storage_failed`, `cv.storage_failed` | A resume couldn't be written to Blob storage |
+| `careers.resume_not_kept` | A resume could neither be stored nor emailed, so the application was refused and the applicant asked to try again. Check `BLOB_READ_WRITE_TOKEN` and SMTP |
 | `careers.notify_failed`, `cv.notify_failed` | The team email failed; if the submission was saved, it was queued (`outbox.queued`) |
 | `careers.not_saved`, `cv.not_recorded` | Neither the database nor email took a submission (the applicant was told to try again, or the CV is only in storage) |
 | `outbox.retry_failed`, `outbox.gave_up` | A queued email failed again, or failed its last attempt; see below |
