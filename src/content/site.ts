@@ -104,6 +104,7 @@ export const mainNav = [
   { label: "Services", href: "/services", hasMenu: true },
   { label: "SAP Expertise", href: "/sap-expertise" },
   { label: "Our Clients", href: "/clients" },
+  { label: "Careers", href: "/careers" },
   { label: "Contact Us", href: "/contact" },
 ] as const;
 
