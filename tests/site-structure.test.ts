@@ -9,13 +9,13 @@ import { serviceOptions } from "@/lib/forms";
 const root = path.resolve(__dirname, "..");
 const pageExists = (href: string) => {
   const route = href.split(/[?#]/)[0];
-  const file = route === "/" ? "src/app/page.tsx" : `src/app${route}/page.tsx`;
+  const file = route === "/" ? "src/app/(site)/page.tsx" : `src/app/(site)${route}/page.tsx`;
   return existsSync(path.join(root, file));
 };
 
 describe("navigation", () => {
   it("has the required main navigation items in order", () => {
-    expect(mainNav.map((n) => n.label)).toEqual(["Home", "About Us", "Services", "SAP Expertise", "Our Clients", "Contact Us"]);
+    expect(mainNav.map((n) => n.label)).toEqual(["Home", "About Us", "Services", "SAP Expertise", "Our Clients", "Careers", "Contact Us"]);
     expect(candidateCta.href).toBe("/upload-cv");
   });
 

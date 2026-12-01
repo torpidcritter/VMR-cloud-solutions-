@@ -2,7 +2,7 @@ import { mkdtemp, readFile, readdir, stat } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { isStorageConfigured, storeCv, StorageNotConfiguredError } from "@/lib/cv-storage";
+import { blobAuth, isStorageConfigured, storageDriver, storeCv, StorageNotConfiguredError } from "@/lib/cv-storage";
 
 const env = { ...process.env };
 afterEach(() => {
@@ -10,8 +10,28 @@ afterEach(() => {
 });
 
 describe("cv storage", () => {
+  it("finds a connected Blob store whatever name Vercel gave its variable", () => {
+    delete process.env.CV_STORAGE;
+    delete process.env.BLOB_READ_WRITE_TOKEN;
+    delete process.env.BLOB_STORE_ID;
+    process.env.BLOB_STORE_ID = "store_abc123";
+    expect(storageDriver()).toBe("vercel-blob");
+    expect(blobAuth()).toEqual({});
+    delete process.env.BLOB_STORE_ID;
+    process.env.RESUMEBLOB_STORE_ID = "store_def456";
+    expect(blobAuth()).toEqual({ storeId: "store_def456" });
+    process.env.RESUMEBLOB_READ_WRITE_TOKEN = "vercel_blob_rw_def456_secret";
+    expect(blobAuth()).toEqual({ token: "vercel_blob_rw_def456_secret" });
+    // Unrelated variables with the same ending are ignored.
+    delete process.env.RESUMEBLOB_STORE_ID;
+    delete process.env.RESUMEBLOB_READ_WRITE_TOKEN;
+    process.env.STRIPE_STORE_ID = "acct_123";
+    expect(isStorageConfigured()).toBe(false);
+  });
+
   it("is not configured without a Blob token or local opt-in", async () => {
     delete process.env.BLOB_READ_WRITE_TOKEN;
+    delete process.env.BLOB_STORE_ID;
     delete process.env.CV_STORAGE;
     expect(isStorageConfigured()).toBe(false);
     await expect(storeCv({ file: Buffer.from("x"), ext: "pdf", contentType: "application/pdf", record: {} })).rejects.toBeInstanceOf(StorageNotConfiguredError);

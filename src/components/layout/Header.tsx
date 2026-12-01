@@ -111,7 +111,7 @@ export function Header() {
                     aria-expanded={menuOpen}
                     aria-controls="services-menu"
                     onClick={() => setMenuOpen((v) => !v)}
-                    className={`group relative inline-flex items-center gap-1 rounded-full px-3 py-2 text-[0.925rem] font-medium 2xl:px-4 transition-colors ${
+                    className={`group relative inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-2 text-[0.925rem] font-medium 2xl:px-4 transition-colors ${
                       isActive(item.href) ? (overDark ? "text-white" : "text-brand-700") : overDark ? "text-slate-300 hover:text-white" : "text-ink-soft hover:text-ink"
                     }`}
                   >
@@ -193,7 +193,7 @@ export function Header() {
                   <Link
                     href={item.href}
                     aria-current={isActive(item.href) ? "page" : undefined}
-                    className={`relative inline-flex rounded-full px-3 py-2 text-[0.925rem] font-medium 2xl:px-4 transition-colors ${
+                    className={`relative inline-flex whitespace-nowrap rounded-full px-2.5 py-2 text-[0.925rem] font-medium 2xl:px-4 transition-colors ${
                       isActive(item.href) ? (overDark ? "text-white" : "text-brand-700") : overDark ? "text-slate-300 hover:text-white" : "text-ink-soft hover:text-ink"
                     }`}
                   >
