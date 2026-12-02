@@ -155,7 +155,7 @@ export function ApproachSteps({
             <span aria-hidden className={`absolute left-6 top-12 h-[calc(100%-3rem)] w-px md:hidden ${dark ? "bg-card/15" : "bg-line"}`} />
           )}
           <span
-            className={`relative z-10 grid size-12 shrink-0 place-items-center rounded-full font-display text-sm font-bold ${
+            className={`relative z-10 grid size-12 shrink-0 place-items-center rounded-full font-display text-sm font-semibold ${
               dark ? "border border-white/20 bg-navy-900 text-sky-brand" : "border border-brand-200 bg-card text-brand-600 shadow-[0_0_0_6px_var(--color-surface)]"
             }`}
           >

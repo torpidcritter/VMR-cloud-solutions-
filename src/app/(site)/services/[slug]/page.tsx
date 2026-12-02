@@ -106,7 +106,7 @@ export default async function ServicePage({ params }: Props) {
                 style={{ ["--reveal-delay" as string]: `${i * 80}ms` }}
                 className="card relative overflow-hidden p-7"
               >
-                <span aria-hidden className="absolute right-5 top-4 font-display text-5xl font-bold leading-none text-surface-2">
+                <span aria-hidden className="absolute right-5 top-4 font-display text-5xl font-semibold leading-none text-surface-2">
                   {i + 1}
                 </span>
                 <CircleAlert aria-hidden className="relative size-5 text-accent-500" strokeWidth={1.75} />
@@ -193,7 +193,7 @@ function HeroAside({ service }: { service: Service }) {
         <div className="relative">
           <div className="flex items-center justify-between">
             <Icon aria-hidden className="size-7 text-sky-brand" strokeWidth={1.5} />
-            <span className="font-display text-5xl font-bold text-white/10">{service.number}</span>
+            <span className="font-display text-5xl font-semibold text-white/10">{service.number}</span>
           </div>
           <p className="mt-6 text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">What you get</p>
           <ul className="mt-4 space-y-3">
@@ -216,7 +216,7 @@ function HeroAside({ service }: { service: Service }) {
             {i === 0 ? (
               <Icon aria-hidden className="size-6 text-white" strokeWidth={1.6} />
             ) : (
-              <span className="font-display text-xs font-bold text-brand-500">0{i + 1}</span>
+              <span className="font-display text-xs font-semibold text-brand-500">0{i + 1}</span>
             )}
             <p className={`mt-6 text-sm font-semibold leading-snug ${i === 0 ? "text-white" : "text-ink"}`}>{c.title}</p>
           </div>
@@ -233,7 +233,7 @@ function HeroAside({ service }: { service: Service }) {
         </span>
         <span>
           <span className="block text-xs font-semibold uppercase tracking-[0.14em] text-muted">Service {service.number}</span>
-          <span className="block font-display text-lg font-bold text-ink">{service.title}</span>
+          <span className="block font-display text-lg font-semibold text-ink">{service.title}</span>
         </span>
       </div>
       <ul className="divide-y divide-line">
@@ -265,7 +265,7 @@ function Capabilities({ service }: { service: Service }) {
           <ul className="mt-12 grid gap-px overflow-hidden rounded-2xl border border-white/10 bg-card/10 sm:grid-cols-2 lg:grid-cols-3">
             {service.capabilities.map((c, i) => (
               <li key={c.title} data-reveal style={{ ["--reveal-delay" as string]: `${(i % 3) * 70}ms` }} className="bg-navy-900 p-7 transition-colors hover:bg-navy-800">
-                <span className="font-display text-xs font-bold text-sky-brand">{String(i + 1).padStart(2, "0")}</span>
+                <span className="font-display text-xs font-semibold text-sky-brand">{String(i + 1).padStart(2, "0")}</span>
                 <h3 className="mt-4 text-lg font-semibold tracking-tight !text-white">{c.title}</h3>
                 <p className="mt-2 text-[0.95rem] leading-relaxed text-slate-300">{c.text}</p>
               </li>
@@ -303,7 +303,7 @@ function Capabilities({ service }: { service: Service }) {
           <ul className="mt-14 grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
             {service.capabilities.map((c, i) => (
               <li key={c.title} data-reveal style={{ ["--reveal-delay" as string]: `${(i % 3) * 70}ms` }} className="border-t-2 border-line pt-6 transition-colors hover:border-brand-500">
-                <span className="font-display text-sm font-bold text-brand-500">{String(i + 1).padStart(2, "0")}</span>
+                <span className="font-display text-sm font-semibold text-brand-500">{String(i + 1).padStart(2, "0")}</span>
                 <h3 className="mt-3 text-lg font-semibold tracking-tight">{c.title}</h3>
                 <p className="mt-2 text-[0.95rem] leading-relaxed text-muted">{c.text}</p>
               </li>

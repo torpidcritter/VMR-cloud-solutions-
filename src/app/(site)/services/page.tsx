@@ -29,9 +29,9 @@ export default function ServicesPage() {
               {recruitmentServices.map((s) => (
                 <li key={s.slug}>
                   <a href={`#${s.slug}`} className="card card-hover group flex h-full gap-4 p-5">
-                    <span className="font-display text-sm font-bold text-brand-500">{s.letter}</span>
+                    <span className="font-display text-sm font-semibold text-brand-500">{s.letter}</span>
                     <span className="flex-1">
-                      <span className="block font-display text-base font-bold text-ink">{s.title}</span>
+                      <span className="block font-display text-base font-semibold text-ink">{s.title}</span>
                       <span className="mt-1 block text-sm leading-relaxed text-muted">{s.summary}</span>
                     </span>
                     <ArrowRight aria-hidden className="mt-0.5 hidden size-4 shrink-0 text-brand-600 transition-transform group-hover:translate-x-1 lg:block" />

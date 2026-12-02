@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Manrope } from "next/font/google";
+import { IBM_Plex_Sans, Inter, Manrope, Source_Serif_4 } from "next/font/google";
 import { site } from "@/content/site";
 import "./globals.css";
 
@@ -13,6 +13,23 @@ const manrope = Manrope({
   subsets: ["latin"],
   weight: ["600", "700"],
   variable: "--font-manrope",
+  display: "swap",
+});
+
+/* Public website typography: an editorial serif for headings, a crisp
+ * corporate sans for body copy. The admin panel keeps Inter/Manrope. */
+const plexSans = IBM_Plex_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-plex",
+  display: "swap",
+});
+
+const sourceSerif = Source_Serif_4({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  style: ["normal", "italic"],
+  variable: "--font-serif",
   display: "swap",
 });
 
@@ -68,7 +85,7 @@ const themeScript = `(function(){try{var t=localStorage.getItem("theme");var d=t
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en-IN" className={`${inter.variable} ${manrope.variable}`} suppressHydrationWarning>
+    <html lang="en-IN" className={`${inter.variable} ${manrope.variable} ${plexSans.variable} ${sourceSerif.variable}`} suppressHydrationWarning>
       <head>
         {/* Apply the saved or system theme before first paint to avoid a flash. */}
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />

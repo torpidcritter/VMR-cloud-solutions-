@@ -48,7 +48,7 @@ export default function ContactPage() {
             <Link href="/upload-cv" className="group flex items-center gap-4 rounded-[var(--radius-card)] bg-navy-900 p-6 text-white transition-colors hover:bg-navy-800 md:p-7">
               <span className="min-w-0 flex-1">
                 <span className="block text-xs font-semibold uppercase tracking-[0.14em] text-sky-brand">SAP professionals</span>
-                <span className="mt-1 block font-display text-lg font-bold">Upload your CV</span>
+                <span className="mt-1 block font-display text-lg font-semibold">Upload your CV</span>
                 <span className="mt-1 block text-sm text-slate-300">Be considered for contract and permanent SAP roles.</span>
               </span>
               <ArrowUpRight aria-hidden className="size-5 shrink-0 text-sky-brand transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
