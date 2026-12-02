@@ -34,7 +34,7 @@ export function PageHero({
 }) {
   const split = !!aside || !!visual;
   return (
-    <section className="relative -mt-[var(--header-h)] overflow-hidden border-b border-line bg-gradient-to-b from-brand-50/70 via-page to-page pt-[var(--header-h)]">
+    <section className="page-hero relative -mt-[var(--header-h)] overflow-hidden border-b border-line bg-gradient-to-b from-brand-50/70 via-page to-page pt-[var(--header-h)]">
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-grid mask-radial" />
       <div aria-hidden className="pointer-events-none absolute -right-32 -top-32 size-[28rem] rounded-full bg-sky-brand/10 blur-3xl" />
       <div className="container-x relative pb-16 pt-10 md:pb-20 md:pt-14">
@@ -60,12 +60,12 @@ export function PageHero({
         )}
         <div className={split ? "grid items-center gap-12 lg:grid-cols-12" : ""}>
           <div className={split ? "lg:col-span-7" : "max-w-3xl"}>
-            <p className="eyebrow">{eyebrow}</p>
-            <h1 className="t-1 mt-5">
+            <p className="eyebrow anim-fade-up">{eyebrow}</p>
+            <h1 className="t-1 mt-5 anim-fade-up" style={{ ["--d" as string]: "60ms" }}>
               {title}
             </h1>
             {text && (
-              <p className="lead mt-6 max-w-2xl">
+              <p className="lead mt-6 max-w-2xl anim-fade-up" style={{ ["--d" as string]: "120ms" }}>
                 {text}
               </p>
             )}
@@ -185,7 +185,7 @@ export function WhyGrid() {
             key={item.title}
             data-reveal
             style={{ ["--reveal-delay" as string]: `${(i % 3) * 70}ms` }}
-            className="group bg-card p-7 transition-colors duration-300 hover:bg-surface md:p-8"
+            className="spot group bg-card p-7 transition-colors duration-300 hover:bg-surface md:p-8"
           >
             <div className="flex items-center gap-3">
               <Icon aria-hidden className="size-5 text-brand-600 transition-transform duration-300 group-hover:-translate-y-0.5" strokeWidth={1.75} />

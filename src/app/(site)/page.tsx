@@ -16,17 +16,17 @@ export default function HomePage() {
   return (
     <>
       {/* 01 — Hero */}
-      <section className="relative -mt-[var(--header-h)] overflow-hidden bg-gradient-to-b from-brand-50/80 via-page to-page pt-[var(--header-h)]">
+      <section className="page-hero relative -mt-[var(--header-h)] overflow-hidden bg-gradient-to-b from-brand-50/80 via-page to-page pt-[var(--header-h)]">
         <div aria-hidden className="pointer-events-none absolute inset-0 bg-grid mask-radial" />
         <div aria-hidden className="pointer-events-none absolute -right-40 top-10 size-[34rem] rounded-full bg-sky-brand/10 blur-3xl" />
         <div className="container-x relative grid items-center gap-12 pb-20 pt-10 md:pt-16 lg:grid-cols-12 lg:gap-8 lg:pb-28 lg:pt-20">
           <div className="lg:col-span-6 xl:col-span-6">
-            <p className="eyebrow text-[0.7rem] sm:text-xs">{recruitmentPositioning.eyebrow}</p>
-            <h1 className="t-display mt-6">
+            <p className="eyebrow anim-fade-up text-[0.7rem] sm:text-xs">{recruitmentPositioning.eyebrow}</p>
+            <h1 className="t-display mt-6 anim-fade-up" style={{ ["--d" as string]: "80ms" }}>
               SAP Recruitment &amp; <span className="text-brand-600">SAP Staffing Solutions.</span>
             </h1>
-            <p className="lead mt-6 max-w-xl">{recruitmentPositioning.summary}</p>
-            <div className="mt-9 flex flex-col gap-3 sm:flex-row">
+            <p className="lead mt-6 max-w-xl anim-fade-up" style={{ ["--d" as string]: "160ms" }}>{recruitmentPositioning.summary}</p>
+            <div className="mt-9 flex flex-col gap-3 sm:flex-row anim-fade-up" style={{ ["--d" as string]: "240ms" }}>
               <Link href="/contact?service=contract-sap-recruitment" className="btn btn-primary">
                 Find SAP Talent <ArrowRight aria-hidden className="size-4" />
               </Link>
@@ -34,7 +34,7 @@ export default function HomePage() {
                 Upload Your CV
               </Link>
             </div>
-            <dl className="mt-12 flex flex-wrap gap-x-8 gap-y-3 text-sm text-muted">
+            <dl className="mt-12 flex flex-wrap gap-x-8 gap-y-3 text-sm text-muted anim-fade-up" style={{ ["--d" as string]: "320ms" }}>
               <div className="flex items-center gap-2">
                 <CalendarDays aria-hidden className="size-4 text-brand-500" />
                 <dt className="sr-only">Established</dt>
@@ -52,7 +52,7 @@ export default function HomePage() {
               </div>
             </dl>
           </div>
-          <div className="lg:col-span-6 xl:col-span-6">
+          <div className="lg:col-span-6 xl:col-span-6 anim-fade-in" style={{ ["--d" as string]: "200ms" }}>
             <HeroVisual />
           </div>
         </div>

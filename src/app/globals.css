@@ -100,6 +100,7 @@
   }
   html {
     -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
     scroll-padding-top: calc(var(--header-h) + 1rem);
   }
   body {
@@ -379,12 +380,125 @@
 /* Scroll reveal: only hidden once JS has confirmed it can reveal it again. */
 .reveal-ready [data-reveal]:not(.is-visible) {
   opacity: 0;
-  transform: translateY(18px);
+  transform: translateY(26px);
 }
+.reveal-ready [data-reveal="left"]:not(.is-visible) { transform: translateX(-28px); }
+.reveal-ready [data-reveal="right"]:not(.is-visible) { transform: translateX(28px); }
+.reveal-ready [data-reveal="scale"]:not(.is-visible) { transform: scale(0.96); }
 .reveal-ready [data-reveal] {
-  transition: opacity 600ms var(--ease-out-soft), transform 600ms var(--ease-out-soft);
+  transition: opacity 750ms var(--ease-out-soft), transform 850ms var(--ease-out-soft);
   transition-delay: var(--reveal-delay, 0ms);
 }
+/* Once revealed, drop the delay so hover effects respond instantly. */
+.reveal-ready [data-reveal].is-visible.card-hover,
+.reveal-ready [data-reveal].is-visible .card-hover { transition-delay: 0ms; }
+
+/* Page-to-page transition: each route fades and rises in. */
+@keyframes page-enter {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+.page-enter { animation: page-enter 520ms var(--ease-out-soft) both; }
+
+/* Reading progress under the header */
+.scroll-progress {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 2px;
+  z-index: 60;
+  pointer-events: none;
+}
+.scroll-progress-bar {
+  height: 100%;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  background: var(--color-brand-500);
+  will-change: transform;
+}
+
+/* Back to top */
+.to-top {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 45;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.6rem;
+  background: var(--color-card);
+  color: var(--color-ink);
+  border: 1px solid var(--color-line-strong);
+  box-shadow: var(--shadow-card);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(12px);
+  transition: opacity 250ms var(--ease-out-soft), transform 300ms var(--ease-out-soft), visibility 250ms, border-color 200ms, color 200ms;
+}
+.to-top.is-shown { opacity: 1; visibility: visible; transform: none; }
+.to-top:hover { border-color: var(--color-brand-400); color: var(--color-brand-600); transform: translateY(-2px); }
+.to-top svg { transition: transform 250ms var(--ease-out-soft); }
+.to-top:hover svg { transform: translateY(-2px); }
+
+/* Pointer spotlight on cards (position set by Interactions.tsx).
+ * No transition here on purpose: it would override the scroll-reveal timing. */
+@property --spot {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+.site-type main :is(.card, .spot) {
+  background-image: radial-gradient(
+    22rem circle at var(--mx, 50%) var(--my, 0%),
+    rgb(66 125 244 / calc(0.09 * var(--spot))),
+    transparent 70%
+  );
+}
+.site-type main :is(.card, .spot):hover { --spot: 1; }
+.dark .site-type main :is(.card, .spot) {
+  background-image: radial-gradient(
+    22rem circle at var(--mx, 50%) var(--my, 0%),
+    rgb(126 165 255 / calc(0.12 * var(--spot))),
+    transparent 70%
+  );
+}
+
+/* Primary button: a light sheen sweeps across on hover. */
+.btn-primary, .btn-light { position: relative; overflow: hidden; isolation: isolate; }
+.btn-primary::after, .btn-light::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.22) 50%, transparent 70%);
+  transform: translateX(-120%);
+  transition: transform 700ms var(--ease-out-soft);
+}
+.btn-light::after { background: linear-gradient(110deg, transparent 30%, rgb(66 125 244 / 0.14) 50%, transparent 70%); }
+.btn-primary:hover::after, .btn-light:hover::after { transform: translateX(120%); }
+.btn-primary:hover, .btn-light:hover { transform: translateY(-1px); }
+.btn-secondary:hover, .btn-ghost-dark:hover { transform: translateY(-1px); }
+
+/* Card content micro-interactions */
+.card-hover img, .group img.zoomable { transition: transform 600ms var(--ease-out-soft), filter 400ms; }
+.card-hover:hover img { transform: scale(1.04); }
+.card-hover h3 { transition: color 250ms; }
+.card-hover:hover h3 { color: var(--color-brand-700); }
+
+/* Footer and inline links: underline grows on hover. */
+footer a:not(.btn) {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 0% 1px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  transition: background-size 300ms var(--ease-out-soft), color 200ms;
+}
+footer a:not(.btn):hover { background-size: 100% 1px; }
+
+/* Form fields lift gently into focus. */
+.field { transition: border-color 150ms, box-shadow 200ms, transform 200ms var(--ease-out-soft); }
+.field:focus { transform: translateY(-1px); }
 
 @keyframes fade-up {
   from { opacity: 0; transform: translateY(14px); }
@@ -409,6 +523,9 @@
 .anim-pop { animation: pop-in 600ms var(--ease-out-soft) both; animation-delay: var(--d, 0ms); }
 
 @media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .page-enter { animation: none; }
+  .btn-primary::after, .btn-light::after { display: none; }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-delay: 0ms !important;
@@ -489,4 +606,22 @@
   }
   .a-chip:hover { border-color: var(--color-brand-400); color: var(--color-brand-700); }
   .a-chip[aria-current="true"] { background: var(--color-btn); border-color: var(--color-btn); color: #fff; }
+}
+
+/* Header nav: a short rule grows in under the hovered link. */
+.nav-link::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0.125rem;
+  width: 1rem;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--color-brand-500);
+  transform: translateX(-50%) scaleX(0);
+  transition: transform 250ms var(--ease-out-soft);
+}
+.nav-link:hover::after { transform: translateX(-50%) scaleX(1); }
+@media (prefers-reduced-motion: reduce) {
+  .nav-link::after { transition: none; }
 }
