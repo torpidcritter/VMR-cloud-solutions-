@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { MoreFilters } from "@/components/admin/MoreFilters";
 import Link from "next/link";
 import { CheckCircle2, Download, FileText, Inbox, Paperclip, Sparkles, Star } from "lucide-react";
 import { requireAdmin } from "@/lib/auth/session";
@@ -57,7 +58,7 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-5 max-xl:[&>:last-child:nth-child(odd)]:col-span-2">
         <StatCard label={filtered ? "Matching applications" : "Total applications"} value={stats.total} icon={FileText} href={url({ status: undefined })} />
         <StatCard label="New" value={stats.new} icon={Sparkles} tone="amber" href={url({ status: "new" })} />
         <StatCard label="Screening" value={stats.screening} icon={Inbox} tone="grey" href={url({ status: "screening" })} />
@@ -83,89 +84,91 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
           </label>
           <input id="q" name="q" defaultValue={search.q} placeholder="Name, email, phone, position or #number" className="a-field" />
         </div>
-        <div>
-          <label htmlFor="status" className="a-label">
-            Status
-          </label>
-          <select id="status" name="status" defaultValue={search.status ?? ""} className="a-field">
-            <option value="">All statuses</option>
-            {APPLICATION_STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {APPLICATION_STATUS_LABELS[s]}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label htmlFor="source" className="a-label">
-            Source
-          </label>
-          <select id="source" name="source" defaultValue={search.source ?? ""} className="a-field">
-            <option value="">All sources</option>
-            {APPLICATION_SOURCES.map((s) => (
-              <option key={s} value={s}>
-                {APPLICATION_SOURCE_LABELS[s]}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label htmlFor="opening" className="a-label">
-            Job opening
-          </label>
-          <select id="opening" name="opening" defaultValue={search.opening ?? ""} className="a-field">
-            <option value="">All</option>
-            <option value="none">Not linked to an opening</option>
-            {openings.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.title}
-                {o.status !== "published" ? ` (${o.status})` : ""}
-              </option>
-            ))}
-          </select>
-        </div>
-        {showClient ? (
+        <MoreFilters active={Object.entries(search).filter(([k, v]) => v && !["q", "range", "page", "sort"].includes(k)).length}>
           <div>
-            <label htmlFor="client" className="a-label">
-              Client
+            <label htmlFor="status" className="a-label">
+              Status
             </label>
-            <select id="client" name="client" defaultValue={search.client ?? ""} className="a-field">
-              <option value="">All clients</option>
-              {clients.map((c) => (
-                <option key={c}>{c}</option>
+            <select id="status" name="status" defaultValue={search.status ?? ""} className="a-field">
+              <option value="">All statuses</option>
+              {APPLICATION_STATUSES.map((s) => (
+                <option key={s} value={s}>
+                  {APPLICATION_STATUS_LABELS[s]}
+                </option>
               ))}
             </select>
           </div>
-        ) : (
-          <div />
-        )}
-        <div>
-          <label htmlFor="from" className="a-label">
-            From
-          </label>
-          <input id="from" name="from" type="date" defaultValue={search.range ? "" : search.from} className="a-field" />
-        </div>
-        <div>
-          <label htmlFor="to" className="a-label">
-            To
-          </label>
-          <input id="to" name="to" type="date" defaultValue={search.range ? "" : search.to} className="a-field" />
-        </div>
-        <div>
-          <label htmlFor="assigned" className="a-label">
-            Recruiter
-          </label>
-          <select id="assigned" name="assigned" defaultValue={search.assigned ?? ""} className="a-field">
-            <option value="">Anyone</option>
-            <option value="me">Assigned to me</option>
-            <option value="none">Unassigned</option>
-            {recruiters.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.name}
-              </option>
-            ))}
-          </select>
-        </div>
+          <div>
+            <label htmlFor="source" className="a-label">
+              Source
+            </label>
+            <select id="source" name="source" defaultValue={search.source ?? ""} className="a-field">
+              <option value="">All sources</option>
+              {APPLICATION_SOURCES.map((s) => (
+                <option key={s} value={s}>
+                  {APPLICATION_SOURCE_LABELS[s]}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="opening" className="a-label">
+              Job opening
+            </label>
+            <select id="opening" name="opening" defaultValue={search.opening ?? ""} className="a-field">
+              <option value="">All</option>
+              <option value="none">Not linked to an opening</option>
+              {openings.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.title}
+                  {o.status !== "published" ? ` (${o.status})` : ""}
+                </option>
+              ))}
+            </select>
+          </div>
+          {showClient ? (
+            <div>
+              <label htmlFor="client" className="a-label">
+                Client
+              </label>
+              <select id="client" name="client" defaultValue={search.client ?? ""} className="a-field">
+                <option value="">All clients</option>
+                {clients.map((c) => (
+                  <option key={c}>{c}</option>
+                ))}
+              </select>
+            </div>
+          ) : (
+            <div />
+          )}
+          <div>
+            <label htmlFor="from" className="a-label">
+              From
+            </label>
+            <input id="from" name="from" type="date" defaultValue={search.range ? "" : search.from} className="a-field" />
+          </div>
+          <div>
+            <label htmlFor="to" className="a-label">
+              To
+            </label>
+            <input id="to" name="to" type="date" defaultValue={search.range ? "" : search.to} className="a-field" />
+          </div>
+          <div>
+            <label htmlFor="assigned" className="a-label">
+              Recruiter
+            </label>
+            <select id="assigned" name="assigned" defaultValue={search.assigned ?? ""} className="a-field">
+              <option value="">Anyone</option>
+              <option value="me">Assigned to me</option>
+              <option value="none">Unassigned</option>
+              {recruiters.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        </MoreFilters>
         <div className="flex items-end gap-2 lg:col-span-3 lg:justify-end">
           {filtered && (
             <Link href="/admin/applications" className="a-btn">
@@ -187,79 +190,79 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
             stages={APPLICATION_STATUSES.map((s) => ({ value: s, label: APPLICATION_STATUS_LABELS[s] }))}
             recruiters={recruiters.map((r) => ({ value: r.id, label: r.name }))}
           >
-          <div className="card relative overflow-x-auto">
-            <table className="a-table">
-              <thead>
-                <tr>
-                  {bulk && (
-                    <th className="w-8">
-                      <BulkPageCheck />
-                    </th>
-                  )}
-                  <th>#</th>
-                  <th>Candidate</th>
-                  <th>Position</th>
-                  <th>Source</th>
-                  <th>Status</th>
-                  <th>Recruiter</th>
-                  <th>Resume</th>
-                  <th>Received</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((a) => (
-                  <tr key={a.id}>
+            <div className="card relative overflow-x-auto">
+              <table className="a-table">
+                <thead>
+                  <tr>
                     {bulk && (
-                      <td>
-                        <BulkRowCheck id={a.id} label={`#${a.number} ${a.full_name}`} />
-                      </td>
+                      <th className="w-8">
+                        <BulkPageCheck />
+                      </th>
                     )}
-                    <td className="tabular-nums text-muted">{a.number}</td>
-                    <td className="min-w-48">
-                      <Link href={`/admin/applications/${a.id}`} className="font-medium hover:text-brand-600">
-                        {a.full_name}
-                      </Link>
-                      {a.candidate_applications > 1 && (
-                        <span className="ml-2">
-                          <Badge tone="violet">Applied {a.candidate_applications}×</Badge>
-                        </span>
-                      )}
-                      <div className="text-xs text-muted">{contact ? a.email : maskEmail(a.email)}</div>
-                      <div className="text-xs text-muted">{contact ? a.phone : maskPhone(a.phone)}</div>
-                    </td>
-                    <td className="min-w-48">
-                      {a.position}
-                      {a.opening_title && (
-                        <div className="text-xs text-muted">
-                          {showClient && a.client_name ? a.client_name : a.public_client_label} · {a.opening_location}
-                        </div>
-                      )}
-                      <div className="text-xs text-muted">{a.experience}</div>
-                    </td>
-                    <td className="whitespace-nowrap text-muted">{APPLICATION_SOURCE_LABELS[a.source]}</td>
-                    <td>
-                      <ApplicationStatusBadge status={a.status} />
-                    </td>
-                    <td className="whitespace-nowrap">{a.assigned_name ?? <span className="text-muted">—</span>}</td>
-                    <td>
-                      {a.resume_path ? (
-                        can(me.role, "resumes.download") ? (
-                          <a href={`/admin/api/resume/${a.id}`} className="inline-flex items-center gap-1 text-brand-600 hover:underline">
-                            <Download aria-hidden className="size-3.5" /> Download
-                          </a>
-                        ) : (
-                          <CheckCircle2 aria-label="Resume on file" className="size-4 text-emerald-600" />
-                        )
-                      ) : (
-                        <span className="text-muted">—</span>
-                      )}
-                    </td>
-                    <td className="whitespace-nowrap text-muted">{formatDateTime(a.submitted_at)}</td>
+                    <th>#</th>
+                    <th>Candidate</th>
+                    <th>Position</th>
+                    <th>Source</th>
+                    <th>Status</th>
+                    <th>Recruiter</th>
+                    <th>Resume</th>
+                    <th>Received</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {rows.map((a) => (
+                    <tr key={a.id}>
+                      {bulk && (
+                        <td>
+                          <BulkRowCheck id={a.id} label={`#${a.number} ${a.full_name}`} />
+                        </td>
+                      )}
+                      <td className="tabular-nums text-muted">{a.number}</td>
+                      <td className="min-w-48">
+                        <Link href={`/admin/applications/${a.id}`} className="font-medium hover:text-brand-600">
+                          {a.full_name}
+                        </Link>
+                        {a.candidate_applications > 1 && (
+                          <span className="ml-2">
+                            <Badge tone="violet">Applied {a.candidate_applications}×</Badge>
+                          </span>
+                        )}
+                        <div className="text-xs text-muted">{contact ? a.email : maskEmail(a.email)}</div>
+                        <div className="text-xs text-muted">{contact ? a.phone : maskPhone(a.phone)}</div>
+                      </td>
+                      <td className="min-w-48">
+                        {a.position}
+                        {a.opening_title && (
+                          <div className="text-xs text-muted">
+                            {showClient && a.client_name ? a.client_name : a.public_client_label} · {a.opening_location}
+                          </div>
+                        )}
+                        <div className="text-xs text-muted">{a.experience}</div>
+                      </td>
+                      <td className="whitespace-nowrap text-muted">{APPLICATION_SOURCE_LABELS[a.source]}</td>
+                      <td>
+                        <ApplicationStatusBadge status={a.status} />
+                      </td>
+                      <td className="whitespace-nowrap">{a.assigned_name ?? <span className="text-muted">—</span>}</td>
+                      <td>
+                        {a.resume_path ? (
+                          can(me.role, "resumes.download") ? (
+                            <a href={`/admin/api/resume/${a.id}`} className="inline-flex items-center gap-1 text-brand-600 hover:underline">
+                              <Download aria-hidden className="size-3.5" /> Download
+                            </a>
+                          ) : (
+                            <CheckCircle2 aria-label="Resume on file" className="size-4 text-emerald-600" />
+                          )
+                        ) : (
+                          <span className="text-muted">—</span>
+                        )}
+                      </td>
+                      <td className="whitespace-nowrap text-muted">{formatDateTime(a.submitted_at)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </BulkApplications>
         ) : (
           <EmptyState title={filtered ? "No applications match these filters" : "No applications yet"} icon={FileText}>

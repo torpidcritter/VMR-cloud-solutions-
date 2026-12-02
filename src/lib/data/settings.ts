@@ -13,7 +13,7 @@ export type Settings = {
   notifyEnquiries: boolean;
   /** Show the fixed "career areas" list on the Careers page when no openings are published. */
   showCareerAreasFallback: boolean;
-  /** How long the activity log and sign-in records are kept (the daily job deletes older entries). */
+  /** How long the activity log and sign-in records are kept (the daily clean-up deletes older entries). */
   auditRetentionDays: number;
   /** Super Admins must use two-step sign-in (an authenticator app) before they can use the panel. */
   requireMfaForSuperAdmins: boolean;

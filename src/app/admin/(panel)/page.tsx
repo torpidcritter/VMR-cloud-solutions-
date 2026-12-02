@@ -32,7 +32,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <StatCard label="Total applications" value={s.applications.total} icon={FileText} href="/admin/applications" hint={`${s.applications.last7} in the last 7 days`} />
         <StatCard label="New, not yet reviewed" value={s.applications.new} icon={Sparkles} tone="amber" href="/admin/applications?status=new" />
         <StatCard label="Shortlisted to offer" value={s.applications.shortlisted} icon={CheckCircle2} tone="violet" href="/admin/applications?status=shortlisted" />

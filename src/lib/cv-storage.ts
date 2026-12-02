@@ -247,3 +247,20 @@ export async function deleteAnyStoredPath(filePath: string) {
     }
   }
 }
+
+const ANY_STORED = /^(cv-submissions|applications|candidates)\/\d{4}\/\d{2}\/[0-9a-f-]{36}\/(cv\.(pdf|docx?)|resume\.(pdf|docx?)|application\.json)$/;
+
+/** Reads any stored path this module wrote, whole, for the off-site backup. Null if missing. */
+export async function readAnyStoredPath(filePath: string): Promise<Buffer | null> {
+  if (!ANY_STORED.test(filePath)) return null;
+  const driver = storageDriver();
+  if (!driver) throw new StorageNotConfiguredError("CV storage is not configured");
+  if (driver === "local") {
+    const { readFile } = await import("node:fs/promises");
+    return readFile(path.join(localRoot(), filePath)).catch(() => null);
+  }
+  const { get } = await import("@vercel/blob");
+  const res = await get(filePath, { ...auth(), access: "private", useCache: false });
+  if (!res || res.statusCode !== 200) return null;
+  return Buffer.from(await new Response(res.stream).arrayBuffer());
+}

@@ -1,8 +1,8 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import { pickTestDatabase } from "./helpers/db";
 
 // In-memory Postgres for every test in this file.
-process.env.DB_DRIVER = "pglite";
-delete process.env.PGLITE_DIR;
+await pickTestDatabase();
 
 const jar = new Map<string, string>();
 vi.mock("next/headers", () => ({
@@ -52,7 +52,7 @@ describe("schema", () => {
   it("applies migrations once and records the version", async () => {
     const conn = await db();
     const rows = await conn.query<{ version: number }>(`SELECT version FROM schema_migrations ORDER BY version`);
-    expect(rows.map((r) => Number(r.version))).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(rows.map((r) => Number(r.version))).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
   });
 });
 

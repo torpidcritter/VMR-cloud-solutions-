@@ -84,7 +84,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
       {one(sp.linked) === "1" && <Notice tone="green">This client already existed, so the enquiry and its contact were added here.</Notice>}
       {one(sp.blocked) === "1" && <Notice tone="amber">This client still has job openings. Move them to another client or delete them first.</Notice>}
 
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <StatCard
           label="Positions requested"
           value={openPositions}

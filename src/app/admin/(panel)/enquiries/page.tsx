@@ -24,7 +24,7 @@ export default async function EnquiriesPage({ searchParams }: { searchParams: Pr
     <>
       {sp.deleted && <Notice tone="green">The enquiry was deleted.</Notice>}
       <PageHeader title="Enquiries" description="Business enquiries from the Contact page." />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <StatCard label={filtered ? "Matching enquiries" : "Total enquiries"} value={stats.total} icon={MessageSquare} href={url({ status: undefined })} />
         <StatCard label="New" value={stats.new} icon={Sparkles} tone="amber" href={url({ status: "new" })} />
         <StatCard label="Contacted" value={stats.contacted} icon={PhoneCall} tone="cyan" href={url({ status: "contacted" })} />

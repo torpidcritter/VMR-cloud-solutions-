@@ -151,7 +151,7 @@ export async function POST(req: Request) {
     await sendMail({ ...mail, attachments: [{ filename: safeName, content: buffer, contentType: CV_MIME[ext] }] });
   } catch (err) {
     // Not fatal: the submission is stored and can be found by its reference. With the
-    // database connected, the email is queued and retried by the daily job.
+    // database connected, the email is queued and retried by the hourly job.
     log("error", "cv.notify_failed", { reference: stored.id, error: errorMessage(err) });
     if (saved) await queueMail({ kind: "cv", ref: stored.id, mail, attachment: { path: stored.cvPath, name: safeName, type: CV_MIME[ext] }, error: errorMessage(err) });
   }

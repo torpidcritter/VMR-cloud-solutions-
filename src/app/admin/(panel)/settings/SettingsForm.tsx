@@ -71,7 +71,7 @@ export function SettingsForm({ settings }: { settings: Settings }) {
               </select>
               <FieldError error={state.errors?.auditRetentionDays} />
             </div>
-            <p className="text-xs text-muted">The daily job deletes older entries, and read notifications after 180 days. Candidate timelines are not affected.</p>
+            <p className="text-xs text-muted">A daily clean-up deletes older entries, and read notifications after 180 days. Candidate timelines are not affected.</p>
           </section>
           <div>
             <SubmitButton>Save settings</SubmitButton>

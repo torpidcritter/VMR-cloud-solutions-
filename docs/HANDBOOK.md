@@ -17,6 +17,8 @@ This handbook reflects `main` as of 2 Dec 2026, which includes the admin panel a
 
 | PR | Change |
 | --- | --- |
+| #10 | Hourly job, migrations at deploy, nightly off-site backup, alerting, real-Postgres SQL tests, admin polish on phones |
+| #9 | This handbook |
 | #8 | Site-wide transitions and interactions; fonts self-hosted |
 | #7 | Typography and visual polish |
 | #6 | Admin panel: recruitment ATS/CRM (phases 1 to 6) with security and reliability hardening |
@@ -64,7 +66,7 @@ Protection on every form:
 - Resumes must be PDF, DOC or DOCX, up to 4 MB, and their bytes must match the extension. Files with macros, scripts, ActiveX or embedded files are refused. This is a structural check, not an antivirus scan.
 - Job and CV forms require data-processing consent, recorded with its time and version.
 
-The visitor only sees success once the submission was saved or emailed. If the database is down but email works, the application is emailed with the resume. If email fails after a save, the email is queued and retried by the daily job. If neither works, the visitor is asked to try again later.
+The visitor only sees success once the submission was saved or emailed. If the database is down but email works, the application is emailed with the resume. If email fails after a save, the email is queued and retried by the hourly job. If neither works, the visitor is asked to try again later.
 
 ### Design system
 
@@ -195,7 +197,7 @@ Scheduled from an application: round (Screening call, Technical rounds 1 and 2, 
 - Status: Scheduled, Completed, Cancelled, No-show.
 - Each panel member records feedback with a recommendation (Strong yes, Yes, Maybe, No).
 - A calendar file (.ics) can be downloaded for each interview.
-- The daily job emails each panel about interviews in the next 24 hours.
+- The hourly job emails each panel once, about 24 hours before the interview.
 - List and month calendar views.
 
 ### Clients and enquiries
@@ -214,7 +216,7 @@ The compose box previews live and warns about fields with no value. The client n
 
 ### Tasks and notifications
 
-**Tasks** have an owner, due date, priority and an optional link to a candidate, application or client. Recruiters, Sales and Super Admins see the team's tasks and can filter by owner; Viewers see their own. The daily job posts in-app reminders for tasks due or overdue and for follow-ups that came due.
+**Tasks** have an owner, due date, priority and an optional link to a candidate, application or client. Recruiters, Sales and Super Admins see the team's tasks and can filter by owner; Viewers see their own. From 08:00 IST each day, the hourly job posts in-app reminders for tasks due or overdue and for follow-ups that came due.
 
 **Notifications** (the bell) collect assignments, reminders and other events addressed to you.
 
@@ -250,12 +252,12 @@ Any date range, every table exportable as CSV: conversion by stage, time to hire
 
 ### Activity log
 
-Records every change, every view of a candidate record or confidential client name, every download, and every sign-in attempt, with time, user, IP and browser. Filterable and exportable as CSV. Append-only (database triggers); the daily job deletes only entries older than the retention period.
+Records every change, every view of a candidate record or confidential client name, every download, and every sign-in attempt, with time, user, IP and browser. Filterable and exportable as CSV. Append-only (database triggers); once a day the hourly job deletes only entries older than the retention period.
 
 ### Known limits
 
-- File checks are structural; no antivirus scanning.
-- Resumes in Blob storage have no point-in-time backup.
+- File checks are structural (including hidden JavaScript in PDFs, remote templates, DDE fields and embedded objects in Word files); there is no antivirus scanning.
+- The off-site backup is nightly, so up to a day of new resumes could be missing from a restore.
 - Copies of applications in the HR mailbox are outside the system's retention and deletion controls.
 
 ## 6. Architecture and tech stack
@@ -267,7 +269,7 @@ One Next.js application on Vercel serves both the website and the admin panel; a
               |  browse, apply                        |  sign in (password + 2-step)
               v                                       v
   +-------------------------- Vercel: one Next.js 15 app --------------------------+
-  |  Public website + /api forms     Admin panel (/admin)     Daily job (08:00 IST)|
+  |  Public website + /api forms     Admin panel (/admin)     Hourly job + cron      |
   +--------------------------------------------------------------------------------+
               |                                |                         |
               v                                v                         v
@@ -286,8 +288,8 @@ One Next.js application on Vercel serves both the website and the admin panel; a
 | File storage | Vercel Blob, private store; local disk option for self-hosting |
 | Email | Nodemailer over SMTP |
 | Two-step sign-in | TOTP with QR codes (`qrcode`) |
-| Scheduled work | Vercel Cron, daily at 08:00 IST |
-| Tests | Vitest (unit and integration), Playwright (browser, concurrency, load) |
+| Scheduled work | Hourly job (Vercel Cron at 08:00 IST plus a GitHub Actions run every hour); nightly off-site backup and a 15-minute uptime check, both in GitHub Actions |
+| Tests | Vitest (unit and integration) on PGlite and on a real Postgres 17 server, Playwright (browser, concurrency, load) |
 | CI | GitHub Actions (`.github/workflows/ci.yml`) on every pull request and push to `main` |
 
 ### How the admin panel is built
@@ -296,7 +298,7 @@ One Next.js application on Vercel serves both the website and the admin panel; a
 - **Changes** go through Server Actions in `src/app/admin/actions/`. Each re-checks the permission, validates input, writes, and records an activity entry.
 - **Data access** in `src/lib/data/` with hand-written, parameterised SQL (no ORM).
 - **Downloads** are route handlers under `src/app/admin/api/`.
-- **Schema changes** are versioned migrations in `src/lib/db/migrations.ts`, applied on the first request after a deploy.
+- **Schema changes** are versioned migrations in `src/lib/db/migrations.ts`, applied by `npm run db:migrate` as part of each deploy (the app still checks on first connect, as a safety net).
 
 ### Code layout
 
@@ -310,13 +312,15 @@ One Next.js application on Vercel serves both the website and the admin panel; a
 | `src/lib/` | Form schemas, file checks, mailer, storage, matching, templates, logging |
 | `src/lib/auth/` | Passwords, sessions, TOTP, permissions |
 | `src/lib/data/` | Database queries per area |
-| `src/lib/db/` | Database client and migrations |
+| `src/lib/db/` | Database client, drivers and migrations |
+| `scripts/` | Deploy migration and backup/restore tools |
+| `.github/workflows/` | CI, hourly job, nightly backup, uptime check |
 | `tests/` | Vitest suites; `tests/e2e/` browser and load tests |
 | `docs/` | This handbook, operations runbook, design references |
 
 ## 7. Data model
 
-31 tables, created by 10 versioned migrations. The centre is the candidate: one row per email, with any number of applications, each tied to an opening.
+31 tables, created by 11 versioned migrations. The centre is the candidate: one row per email, with any number of applications, each tied to an opening.
 
 | Area | Tables | Notes |
 | --- | --- | --- |
@@ -330,9 +334,9 @@ One Next.js application on Vercel serves both the website and the admin panel; a
 | Email | `email_templates`, `email_messages`, `notification_outbox` | Templates, sent emails, retry queue |
 | Users and security | `admin_users`, `admin_sessions`, `mfa_challenges`, `admin_recovery_codes`, `rate_limits` | Accounts, hashed sessions, two-step state, per-IP limits |
 | Audit | `activity_log`, `login_events` | Append-only |
-| System | `settings`, `schema_migrations` | Settings (one JSON row); applied migrations |
+| System | `settings`, `schema_migrations`, `job_runs` | Settings (one JSON row); applied migrations; a ledger that makes once-a-day work run once even when jobs overlap |
 
-Migrations only add tables, columns, indexes and constraints, each in one transaction, recorded in `schema_migrations`. That is what makes rollback safe without a database step.
+Migrations only add tables, columns, indexes and constraints, each in one transaction, recorded in `schema_migrations`. They run during the deploy; if one fails, the deploy fails and the previous version keeps serving. That is what makes rollback safe without a database step.
 
 ## 8. Setup, deployment and environment variables
 
@@ -342,8 +346,10 @@ Migrations only add tables, columns, indexes and constraints, each in one transa
 2. **Resume storage**: Vercel, Storage, Create, Blob, access Private, connected to Production and Preview. Connect only one store.
 3. **Email**: set `SMTP_*` and `MAIL_FROM`.
 4. **Admin**: set `ADMIN_SETUP_KEY`, redeploy, create the first Super Admin at `/admin/setup`.
-5. **Daily job**: set `CRON_SECRET` (16+ characters). `vercel.json` schedules `/api/cron/reminders` at 02:30 UTC (08:00 IST).
-6. **Monitoring**: uptime monitor on `https://vmrcloudsolutions.com/api/health` every 5 minutes.
+5. **Hourly job**: set `CRON_SECRET` (16+ characters) in Vercel. In GitHub (Settings, Secrets and variables, Actions) add the variable `SITE_URL` = `https://vmrcloudsolutions.com` and the same `CRON_SECRET` as a secret. Vercel runs the job at 08:00 IST; GitHub runs it every hour in between.
+6. **Off-site backup**: add the `BACKUP_*` secrets in GitHub (encryption key and an S3-compatible bucket such as R2, B2 or S3). Until then the backup workflow does nothing. Steps are in `docs/operations.md`, under Backups.
+7. **Monitoring**: the built-in uptime check uses the same `SITE_URL` and `CRON_SECRET`. For alerts within a minute, also add an external monitor on `/api/health`.
+8. **Previews**: give preview deployments their own Neon database branch, or set `SKIP_DB_MIGRATIONS=1` for Preview, so a pull request never changes the production database.
 
 ### Environment variables
 
@@ -355,11 +361,14 @@ Migrations only add tables, columns, indexes and constraints, each in one transa
 | `MAIL_FROM` | Email | Sender name and address |
 | `CONTACT_TO`, `CAREERS_TO`, `CV_TO` | Where form emails go | Defaults; Settings overrides them |
 | `ADMIN_SETUP_KEY` | First Super Admin | Removable afterwards |
-| `CRON_SECRET` | Daily job, detailed health check | 16+ characters |
+| `CRON_SECRET` | Hourly job, detailed health check | 16+ characters |
 | `ADMIN_ORIGIN` | Links in reminder emails | Optional |
 | `MAIL_TRANSPORT=log` | Local only | Prints emails to the console |
 | `CV_STORAGE=local`, `CV_LOCAL_DIR` | Local or self-hosted | Resumes on disk |
 | `DB_DRIVER=pglite`, `PGLITE_DIR` | Local only | Embedded Postgres |
+| `DB_DRIVER=postgres` | Tests, self-hosting | A plain Postgres server |
+| `SKIP_DB_MIGRATIONS=1` | Previews sharing the production database | Stops builds changing the schema |
+| `SITE_URL` (variable), `CRON_SECRET`, `BACKUP_*` (secrets) | GitHub Actions | Hourly job, uptime check, off-site backup |
 
 ### Releasing and rolling back
 
@@ -374,15 +383,23 @@ Rollback: Vercel, Deployments, last good deployment, Instant Rollback, then chec
 
 Full runbook: [`operations.md`](operations.md).
 
-### Daily job (08:00 IST)
+### Hourly job
 
-1. Emails each interview panel about interviews in the next 24 hours, with a calendar file.
-2. Posts in-app reminders for tasks due or overdue and follow-ups that came due.
-3. Retries queued team emails, up to 6 attempts with growing waits.
-4. Deletes activity and sign-in entries older than the retention period.
-5. Removes uploaded files that never became an application.
+1. Retries queued team emails, up to 6 attempts with growing waits.
+2. Emails each interview panel once, about 24 hours before the interview, with a calendar file.
+3. From 08:00 IST, posts the day's in-app reminders for due tasks and follow-ups.
+4. On the first run of each IST day, deletes activity and sign-in entries past the retention period and stored files nothing points to.
+5. Once a day, alerts Super Admins (bell and email) about team emails that gave up or a backup that is overdue.
 
-Run by hand: `curl -H "Authorization: Bearer $CRON_SECRET" https://vmrcloudsolutions.com/api/cron/reminders`
+Every step claims its work in the database first, so overlapping runs never send anything twice. Settings, Connections shows when the job and the backup last ran.
+
+### Backups and alerts
+
+- **Nightly off-site backup** (`.github/workflows/backup.yml`, 03:00 IST): a `pg_dump` of the database and every new resume, encrypted (AES-256-GCM) before upload to an S3-compatible bucket. Dumps are kept 30 days; resumes deleted on the site leave the backup after 30 days. Restore with `npm run backup -- restore-files <dir>`, `get` and `decrypt`.
+- **Neon** also keeps point-in-time history within your plan's restore window.
+- **Uptime check** (`.github/workflows/uptime.yml`) calls `/api/health` every 15 minutes and fails (GitHub emails the admins) if the site is down or the hourly job hasn't run for 3 hours.
+
+Run the hourly job by hand: `curl -H "Authorization: Bearer $CRON_SECRET" https://vmrcloudsolutions.com/api/cron/reminders`
 
 ### Health check
 
@@ -395,11 +412,12 @@ Run by hand: `curl -H "Authorization: Bearer $CRON_SECRET" https://vmrcloudsolut
 | Symptom | Check |
 | --- | --- |
 | Forms say "temporarily unavailable" | SMTP variables and Blob store; `/api/health` with the secret shows which is missing |
-| Amber notice on Settings | Team emails queued; fix SMTP, run the daily job by hand |
+| Amber notice on Settings | Team emails queued, or the hourly job or backup is late; fix SMTP or the GitHub secrets, then run the job by hand |
 | No interview reminder emails | `CRON_SECRET` set and SMTP working; look for `cron.done` in logs |
 | User locked out | Wait 15 minutes, or a Super Admin resets the password |
 | Lost authenticator | Recovery code, or a Super Admin resets two-step sign-in |
-| `/api/health` says `schema: behind` | Call it again; the next request applies migrations |
+| `/api/health` says `schema: behind` | The deploy's migration step was skipped; redeploy, or call it again (the app applies missing migrations as a safety net) |
+| Build fails at `db:migrate` | A migration failed; the previous deployment is still serving. Read the build log |
 
 ## 10. Developer guide
 
@@ -421,6 +439,8 @@ DB_DRIVER=pglite PGLITE_DIR=./.data/pglite ADMIN_SETUP_KEY=dev npm run dev
 | `npm run dev` | Development server |
 | `npm run build`, `npm start` | Production build and server |
 | `npm test` | Unit and integration tests (Vitest, embedded Postgres) |
+| `npm run test:pg` | The same suite against a real Postgres server |
+| `npm run db:migrate` | Apply database migrations (runs in every deploy) |
 | `npm run typecheck`, `npm run lint` | TypeScript and ESLint |
 | `npm run build:e2e`, `npm run test:e2e` | Playwright browser, concurrency and load scripts ([`tests/e2e/README.md`](../tests/e2e/README.md)) |
 
@@ -446,4 +466,4 @@ DB_DRIVER=pglite PGLITE_DIR=./.data/pglite ADMIN_SETUP_KEY=dev npm run dev
 
 ### Before go-live
 
-See [`CONTENT-CHECKLIST.md`](../CONTENT-CHECKLIST.md). Also: run a restore drill against Neon, set up the uptime monitor, and confirm the Neon restore window.
+See [`CONTENT-CHECKLIST.md`](../CONTENT-CHECKLIST.md). Also: add the GitHub secrets for the hourly job, backup and uptime check, run a restore drill from the off-site backup, and confirm the Neon restore window.
