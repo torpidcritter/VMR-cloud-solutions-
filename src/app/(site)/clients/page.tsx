@@ -37,7 +37,7 @@ function LogoTile({ client, index }: { client: Client; index: number }) {
     </>
   );
   const cls =
-    "group flex h-full flex-col items-center rounded-xl border border-line bg-logo p-5 transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-[var(--shadow-lift)] md:p-6";
+    "spot group flex h-full flex-col items-center rounded-xl border border-line bg-logo p-5 transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-[var(--shadow-lift)] md:p-6";
   return (
     <li data-reveal style={{ ["--reveal-delay" as string]: `${(index % 4) * 60}ms` }}>
       {client.website ? (
