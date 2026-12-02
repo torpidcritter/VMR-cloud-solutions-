@@ -9,6 +9,7 @@ import { pruneAudit } from "@/lib/data/audit";
 import { getSettings } from "@/lib/data/settings";
 import { sweepOrphanFiles } from "@/lib/data/files";
 import { retryOutbox } from "@/lib/data/outbox";
+import { claimDailyJob, istHour, recordJobResult } from "@/lib/data/jobs";
 import { errorMessage, log } from "@/lib/log";
 
 export const dynamic = "force-dynamic";
@@ -42,32 +43,53 @@ async function inAppReminders() {
   return notified;
 }
 
+/** In-app task and follow-up reminders go out from 08:00 IST, once a day. */
+const MORNING_HOUR_IST = 8;
+
 /**
- * Emails each interview panel once, about a day before, posts in-app
- * reminders for due tasks and follow-ups, and deletes audit entries past the
- * retention period. Safe to run as often as you like.
+ * Runs every hour (vercel.json). Each run:
+ * - retries team emails that failed to send (hourly, so a fixed SMTP server catches up quickly);
+ * - emails each interview panel once, about 24 hours before the interview.
+ * From 08:00 IST it also posts the day's in-app reminders for due tasks and follow-ups
+ * (each task once a day). Once a day it deletes audit entries past the retention period and
+ * stored files nothing points to. Every step claims its work first, so the route is safe to
+ * run as often as you like, and by hand.
  */
 export async function GET(req: Request) {
   if (!authorised(req)) return NextResponse.json({ error: "Not allowed" }, { status: 401 });
   let notified = 0;
-  try {
-    notified = await inAppReminders();
-  } catch (err) {
-    console.error("[cron:reminders] in-app reminders failed", err instanceof Error ? err.message : err);
+  if (istHour() >= MORNING_HOUR_IST) {
+    try {
+      notified = await inAppReminders();
+    } catch (err) {
+      log("error", "cron.reminders_failed", { error: errorMessage(err) });
+    }
   }
   let pruned: Awaited<ReturnType<typeof pruneAudit>> | null = null;
-  try {
-    pruned = await pruneAudit((await getSettings()).auditRetentionDays);
-  } catch (err) {
-    console.error("[cron:reminders] audit clean-up failed", err instanceof Error ? err.message : err);
-  }
   let files: Awaited<ReturnType<typeof sweepOrphanFiles>> | null = null;
+  let daily = false;
   try {
-    files = await sweepOrphanFiles();
+    daily = await claimDailyJob("maintenance");
   } catch (err) {
-    console.error("[cron:reminders] file clean-up failed", err instanceof Error ? err.message : err);
+    log("error", "cron.claim_failed", { error: errorMessage(err) });
   }
-  if (!isMailConfigured()) return NextResponse.json({ sent: 0, notified, pruned, files, skipped: "Email is not configured" });
+  if (daily) {
+    try {
+      pruned = await pruneAudit((await getSettings()).auditRetentionDays);
+    } catch (err) {
+      log("error", "cron.audit_cleanup_failed", { error: errorMessage(err) });
+    }
+    try {
+      files = await sweepOrphanFiles();
+    } catch (err) {
+      log("error", "cron.file_cleanup_failed", { error: errorMessage(err) });
+    }
+  }
+  if (!isMailConfigured()) {
+    const body = { sent: 0, notified, daily, pruned, files, skipped: "Email is not configured" };
+    await recordJobResult("cron", { notified, daily, mail: false }).catch(() => {});
+    return NextResponse.json(body);
+  }
   let outbox: Awaited<ReturnType<typeof retryOutbox>> | null = null;
   try {
     outbox = await retryOutbox();
@@ -105,11 +127,12 @@ export async function GET(req: Request) {
       });
       sent++;
     } catch (err) {
-      console.error("[cron:reminders] could not send", i.id, err);
+      log("error", "cron.reminder_failed", { interview: i.id, error: errorMessage(err) });
       await releaseReminder(i.id);
       failed.push(i.id);
     }
   }
-  log("info", "cron.done", { due: due.length, sent, failed: failed.length, notified, outbox });
-  return NextResponse.json({ due: due.length, sent, failed: failed.length, notified, pruned, files, outbox });
+  log("info", "cron.done", { due: due.length, sent, failed: failed.length, notified, daily, outbox });
+  await recordJobResult("cron", { due: due.length, sent, failed: failed.length, notified, daily, mail: true }).catch(() => {});
+  return NextResponse.json({ due: due.length, sent, failed: failed.length, notified, daily, pruned, files, outbox });
 }

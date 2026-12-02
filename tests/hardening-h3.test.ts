@@ -3,14 +3,14 @@ import os from "node:os";
 import path from "node:path";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { pdf } from "./helpers/files";
+import { pickTestDatabase } from "./helpers/db";
 
 /**
  * Hardening milestone H3: operations and recovery (H-08, M-17), and what
  * happens to a submission when the database or the mail server fails.
  */
 
-process.env.DB_DRIVER = "pglite";
-delete process.env.PGLITE_DIR;
+await pickTestDatabase();
 delete process.env.BLOB_READ_WRITE_TOKEN;
 delete process.env.VERCEL;
 process.env.CV_STORAGE = "local";

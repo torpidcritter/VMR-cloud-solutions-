@@ -1,5 +1,7 @@
 # Runs on every push and pull request: lint, types, unit and database tests,
 # a production build, then the browser, concurrency and load tests against it.
+# A second job runs the database tests against a real Postgres server, the
+# same major version as Neon, so hand-written SQL is checked on both.
 name: CI
 
 on:
@@ -41,3 +43,35 @@ jobs:
             ${{ runner.temp }}/e2e/*.log
             shots/
           retention-days: 7
+
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+        env:
+          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+      # The deploy step, against a fresh database and then again (it must be a no-op).
+      - run: |
+          psql "$ROOT/postgres" -c "CREATE DATABASE deploy_check"
+          npm run db:migrate
+          npm run db:migrate | tee out.txt
+          grep -q "schema is current" out.txt
+        env:
+          ROOT: postgres://postgres:postgres@localhost:5432
+          DB_DRIVER: postgres
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/deploy_check

@@ -1,5 +1,6 @@
 /**
- * Database schema, applied in order on first use (see client.ts).
+ * Database schema, applied in order by the deploy step (scripts/migrate.ts)
+ * and checked again on first use (see driver.ts).
  * Never edit a released migration: add a new one with the next version.
  * Version 1 is idempotent statement by statement; every later version runs
  * as one transaction (all or nothing), so it may use plain ALTER TABLE.
@@ -564,6 +565,21 @@ export const MIGRATIONS: { version: number; statements: string[] }[] = [
          created_at timestamptz NOT NULL DEFAULT now()
        )`,
       `CREATE INDEX notification_outbox_due ON notification_outbox(next_attempt_at) WHERE sent_at IS NULL`,
+    ],
+  },
+  {
+    // Hourly job: work that must happen once a day (audit clean-up, orphan-file sweep,
+    // in-app task reminders) claims its day here, so running the job every hour, or
+    // twice at once, still does it once. The off-site backup records its runs here too.
+    // Rollback: DROP TABLE job_runs; DELETE FROM schema_migrations WHERE version = 11.
+    version: 11,
+    statements: [
+      `CREATE TABLE job_runs (
+         job text PRIMARY KEY,
+         last_run_on date NOT NULL,
+         ran_at timestamptz NOT NULL DEFAULT now(),
+         result jsonb NOT NULL DEFAULT '{}'
+       )`,
     ],
   },
 ];

@@ -10,7 +10,8 @@ The site positions VMR Cloud as a specialist **SAP recruitment & staffing** part
 npm install
 cp .env.example .env.local      # set MAIL_TRANSPORT=log to test forms without SMTP
 npm run dev                      # http://localhost:3000
-npm test                         # unit + API tests (Vitest)
+npm test                         # unit + API tests (Vitest, embedded Postgres)
+npm run test:pg                  # the same against a real Postgres server (TEST_DATABASE_URL)
 npm run typecheck && npm run lint
 ```
 
@@ -75,7 +76,7 @@ Recruitment admin for job openings, applications, the talent bank and enquiries.
 
 **Switching it on (one time):**
 
-1. Vercel → Storage → Create → **Neon** (Postgres) and connect it to this project. Vercel adds `DATABASE_URL`. Tables are created automatically on first use.
+1. Vercel → Storage → Create → **Neon** (Postgres) and connect it to this project. Vercel adds `DATABASE_URL`. Tables are created by the deploy (`npm run db:migrate` runs after the build).
 2. Add `ADMIN_SETUP_KEY` (any long secret phrase) under Settings → Environment Variables. Redeploy.
 3. Open `/admin/setup`, enter the key and create the first **Super Admin**. The page stops working once an admin exists.
 4. Add colleagues under **Users**. They get a temporary password and must choose their own at first sign-in.
@@ -88,7 +89,9 @@ Recruitment admin for job openings, applications, the talent bank and enquiries.
 - **Analytics:** conversion by stage, time to hire, first response, results by source, opening, recruiter and client, skill demand, all with date ranges and CSV export.
 - **Admin:** users and roles, settings, email templates, in-app notifications, and an audit log of changes, record views and every sign-in attempt, with filters, CSV export and a retention period.
 
-**Daily job:** `vercel.json` calls `/api/cron/reminders` once a day. Set `CRON_SECRET` (16+ characters) in Vercel so it can run. It sends interview reminders (needs SMTP), posts task and follow-up reminders, and deletes audit entries older than the retention period set in Settings.
+**Hourly job:** `vercel.json` calls `/api/cron/reminders` every hour (needs a Vercel Pro plan; see the runbook for Hobby). Set `CRON_SECRET` (16+ characters) in Vercel so it can run. It sends interview reminders about 24 hours ahead (needs SMTP) and retries failed team emails; from 08:00 IST it posts task and follow-up reminders, and once a day it deletes audit entries older than the retention period set in Settings and files nothing points to.
+
+**Off-site backup:** a nightly GitHub Action copies the database and every resume, encrypted, to an S3-compatible bucket (Cloudflare R2, Backblaze B2, AWS S3). It needs a few GitHub secrets first; set-up and restore are in [`docs/operations.md`](docs/operations.md#backups).
 
 **Security:** scrypt-hashed passwords, httpOnly session cookie (8 hours, and 60 minutes without activity), optional two-step sign-in with an authenticator app and recovery codes (Settings can require it for Super Admins), lockout after 5 wrong passwords, a per-IP limit on sign-in and the public forms shared by every server instance (kept in the database, IPs stored hashed), a Content-Security-Policy on every page, contact details masked for Viewer and Sales, roles checked on the server for every page, action and download. Client names on openings are never sent to the public site. Resumes stay in private storage and are streamed only to signed-in admins with the right role. Downloads of a selection only accept requests from the admin pages themselves. `/admin` is excluded from search engines.
 
@@ -99,7 +102,7 @@ Recruitment admin for job openings, applications, the talent bank and enquiries.
 | Sales (SAP Practice) | Clients and enquiries; view openings and applications; tasks; analytics without client-opening links; download resumes |
 | Viewer | Read-only dashboard, openings, applications, enquiries; their own tasks |
 
-**Operations:** `GET /api/health` answers 200 when the site can take submissions and 503 when the database is down or behind the code (add `Authorization: Bearer <CRON_SECRET>` for storage, email and queue details). If the team email fails after a submission is saved, it is queued and retried by the daily job, with the resume attached. Server errors are logged as one JSON object per line. Deploying, rollback, monitoring, backups and restore are in [`docs/operations.md`](docs/operations.md).
+**Operations:** `GET /api/health` answers 200 when the site can take submissions and 503 when the database is down or behind the code (add `Authorization: Bearer <CRON_SECRET>` for storage, email and queue details). If the team email fails after a submission is saved, it is queued and retried by the hourly job, with the resume attached. Server errors are logged as one JSON object per line. Deploying, rollback, monitoring, backups and restore are in [`docs/operations.md`](docs/operations.md).
 
 **Tests:** `npm test` runs the unit and integration tests. `npm run build:e2e && npm run test:e2e` runs the browser, concurrency and load tests against a production build ([`tests/e2e/README.md`](tests/e2e/README.md)). CI runs both, plus lint and type checks, on every push.
 

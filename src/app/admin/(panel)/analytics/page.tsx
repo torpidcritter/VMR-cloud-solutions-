@@ -116,7 +116,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
         </form>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-5 max-xl:[&>:last-child:nth-child(odd)]:col-span-2">
         <StatCard label="Applications" value={a.funnel.total} icon={FileText} href={appsLink({})} />
         <StatCard label="Hires" value={a.hire.hires} icon={UserCheck} tone="green" hint="Marked Hired" />
         <StatCard

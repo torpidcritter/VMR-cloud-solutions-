@@ -138,7 +138,7 @@ export async function POST(req: Request) {
     } catch (err) {
       log("error", "careers.notify_failed", { application: saved?.number ?? null, error: errorMessage(err) });
       if (!saved) return NextResponse.json({ ok: false, error: "We couldn't send your application just now." }, { status: 503 });
-      // Saved, so the team can see it in the panel; the email is retried by the daily job.
+      // Saved, so the team can see it in the panel; the email is retried by the hourly job.
       await queueMail({
         kind: "application",
         ref: `#${saved.number}`,

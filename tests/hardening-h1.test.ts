@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { docx, pdf } from "./helpers/files";
+import { pickTestDatabase } from "./helpers/db";
 
 /**
  * Hardening milestone H1: data integrity and file safety. Each block starts
@@ -11,8 +12,7 @@ import { docx, pdf } from "./helpers/files";
  * L-22) and checks it can no longer happen.
  */
 
-process.env.DB_DRIVER = "pglite";
-delete process.env.PGLITE_DIR;
+await pickTestDatabase();
 delete process.env.MAIL_TRANSPORT;
 delete process.env.SMTP_HOST;
 delete process.env.BLOB_READ_WRITE_TOKEN;

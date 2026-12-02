@@ -11,7 +11,8 @@ Written for whoever looks after the Vercel and Neon accounts.
 | Database | Neon Postgres (`DATABASE_URL`) | Applications, candidates, openings, clients, users, audit log, email queue |
 | Resumes | Vercel Blob, private (`BLOB_STORE_ID` or `BLOB_READ_WRITE_TOKEN`, added when the store is connected) | Uploaded CV files and their JSON records |
 | Email | Your SMTP server (`SMTP_*`, `MAIL_FROM`) | Nothing is stored there by the site |
-| Daily job | Vercel Cron → `/api/cron/reminders` (`CRON_SECRET`) | Reminders, email retries, audit clean-up |
+| Hourly job | Vercel Cron → `/api/cron/reminders` (`CRON_SECRET`) | Reminders, email retries, daily audit and file clean-up |
+| Off-site backup | GitHub Actions → `.github/workflows/backup.yml`, nightly | Encrypted copies of the database and every resume, in an S3-compatible bucket |
 
 ## Deploying
 
@@ -19,9 +20,22 @@ Written for whoever looks after the Vercel and Neon accounts.
 2. Check the preview: sign in to `/admin`, open an application, and call `/api/health` (see Monitoring).
 3. Promote to production (merge to `main`, or "Promote" in Vercel).
 
-Database changes run by themselves on the first request after a deploy. Each change after the first
-runs in one transaction and is recorded in `schema_migrations`, so a failed change leaves the
-database as it was. If two servers start at once, only one applies it.
+Database changes run as part of the deploy. `vercel.json` sets the build command to
+`npm run build && npm run db:migrate`: once the site has built, `scripts/migrate.ts` applies any new
+changes, and the build log says what it did (`[migrate] production: schema 10 → 11 …` or
+`schema is current`). If a change fails, the deploy fails and the previous deployment keeps
+serving. Each change after the first runs in one transaction and is recorded in
+`schema_migrations`, so a failed change leaves the database as it was. If two deploys run at once,
+only one applies it.
+
+The app still checks the schema when it first connects and applies anything missing, as a safety
+net (and for local development). On Vercel that should find nothing; if it ever does, the log
+shows `db.migrated_at_runtime`, which means the deploy step was skipped.
+
+Preview deployments migrate the database they are connected to. Use Neon's database branch per
+preview (Vercel → Neon integration → "Create a database branch for preview deployments") so a
+pull request never changes the production database. If previews share the production database,
+set `SKIP_DB_MIGRATIONS=1` for the Preview environment in Vercel.
 
 All changes so far only add tables, columns, indexes and constraints. Older code keeps working on
 the newer schema, which is what makes a rollback safe.
@@ -63,42 +77,107 @@ and appear in Vercel → Logs. Useful events to search for:
 | `careers.not_saved`, `cv.not_recorded` | Neither the database nor email took a submission (the applicant was told to try again, or the CV is only in storage) |
 | `outbox.retry_failed`, `outbox.gave_up` | A queued email failed again, or failed its last attempt; see below |
 | `health.database_down` | The health check couldn't reach the database |
-| `cron.done` | The daily job ran, with counts of what it did |
+| `cron.done` | The hourly job ran, with counts of what it did (`daily: true` on the run that did the day's clean-up) |
+| `db.migrated_at_runtime` | The app applied a database change itself; the deploy step didn't run (see Deploying) |
 
 ## When email fails
 
 If the email to the team fails after a submission was saved, the email goes into a queue
-(`notification_outbox`) with the resume attached by reference. The daily job retries it, waiting
+(`notification_outbox`) with the resume attached by reference. The hourly job retries it, waiting
 longer after each failure, up to 6 attempts. Two runs at once can't send it twice.
 
 - The admin panel's Settings page shows an amber notice while emails are waiting or have given up.
 - Every submission is in the admin panel whatever happens to its email, so nothing is lost.
-- To retry sooner after fixing SMTP, call the daily job by hand:
+- To retry sooner after fixing SMTP, call the hourly job by hand:
   `curl -H "Authorization: Bearer $CRON_SECRET" https://vmrcloudsolutions.com/api/cron/reminders`
 
 If the database is down but email works, the application is still emailed to the team with the
 resume, and the applicant sees success. If both are down, the applicant is told to try again
 later. The site never shows success for a submission it couldn't keep.
 
-## Backups (needs VMR)
+## The hourly job
 
-**Database.** Neon keeps a history of every change and can restore the database to any moment
+Vercel Cron calls `/api/cron/reminders` at half past every hour (`vercel.json`). Each run:
+
+- retries team emails that failed to send;
+- emails each interview panel once, about 24 hours before the interview, with a calendar file;
+- from 08:00 IST, posts the day's in-app reminders for due tasks and follow-ups (each task once a day);
+- on the first run of each IST day, deletes audit entries past the retention period and stored files
+  nothing points to.
+
+Every step claims its work in the database first (`interviews.reminded_at`, `tasks.reminded_on`,
+`job_runs`), so overlapping runs, or a run by hand, never send anything twice. Settings → Connections
+shows when it last ran.
+
+Hourly cron jobs need a Vercel Pro (or higher) plan; on the Hobby plan Vercel refuses the deploy. On
+Hobby, change the schedule back to once a day (`"30 2 * * *"`, 08:00 IST): everything still works,
+reminders and retries are just less frequent.
+
+## Backups
+
+**Database (Neon).** Neon keeps a history of every change and can restore the database to any moment
 inside the plan's restore window. Check the window for your plan in the Neon console
 (Project → Settings / Backup & Restore). For recruitment data a window of at least 7 days is
 recommended, which may need a paid plan.
 
-For a copy outside Neon, take a weekly dump from any machine with Postgres tools:
+**Off-site copy (database and resumes).** `.github/workflows/backup.yml` runs every night at 03:00 IST
+(and on demand from GitHub → Actions → Off-site backup → Run workflow). It:
+
+1. dumps the database with `pg_dump` (version 17, which reads Neon 16 and 17);
+2. copies every resume and CV record that isn't in the backup yet;
+3. encrypts everything before it leaves the runner (AES-256-GCM with `BACKUP_ENCRYPTION_KEY`);
+4. keeps 30 days of database dumps (always at least the newest three), and removes a resume from the
+   backup 30 days after it was deleted from the site, so an erasure request is honoured within the
+   retention period and an accidental delete can still be recovered. `BACKUP_RETENTION_DAYS` (a
+   repository variable) changes both.
+
+If most of the backed-up files are suddenly missing from Blob, it removes nothing and fails with a
+warning instead (a wrong token looks like an empty store). Settings → Connections shows when the
+backup last ran, and turns amber after 36 hours.
+
+**Set up (needs VMR, once).**
+
+1. Create a private bucket on any S3-compatible service outside Vercel and Neon, for example
+   Cloudflare R2 (no download fees) or Backblaze B2, and an access key limited to that bucket.
+2. In Vercel → Storage → the Blob store → create a read-write token (`BLOB_READ_WRITE_TOKEN`).
+3. Generate an encryption key, e.g. `openssl rand -base64 32`, and **store a copy in your password
+   manager**. Without it the backup cannot be read; nobody can recover it.
+4. GitHub → the repository → Settings → Secrets and variables → Actions → add the secrets:
+
+   | Secret | Value |
+   | --- | --- |
+   | `BACKUP_ENCRYPTION_KEY` | the key from step 3 |
+   | `BACKUP_S3_BUCKET` | bucket name |
+   | `BACKUP_S3_ENDPOINT` | e.g. `https://<account-id>.r2.cloudflarestorage.com` (leave out for AWS) |
+   | `BACKUP_S3_REGION` | `auto` for R2, the bucket's region elsewhere |
+   | `BACKUP_S3_ACCESS_KEY_ID`, `BACKUP_S3_SECRET_ACCESS_KEY` | the key from step 1 |
+   | `BLOB_READ_WRITE_TOKEN` | from step 2 |
+   | `DATABASE_URL` | the production Neon connection string |
+
+5. Actions → Off-site backup → Run workflow, and check the log ends with `[backup] files: …`.
+
+Until the secrets are added, the nightly run only prints a notice.
+
+**Restoring resumes from the backup.** On any machine with Node 22 and this repository:
 
 ```sh
-pg_dump "$DATABASE_URL" --format=custom --no-owner --file vmr-$(date +%F).dump
+npm ci
+export BACKUP_ENCRYPTION_KEY=… BACKUP_S3_BUCKET=… BACKUP_S3_ENDPOINT=… BACKUP_S3_REGION=… \
+       BACKUP_S3_ACCESS_KEY_ID=… BACKUP_S3_SECRET_ACCESS_KEY=…
+npm run backup -- restore-files ./restored      # every file, decrypted, at its original path
 ```
 
-Store it encrypted (it contains candidates' personal data) and delete dumps older than the
-retention period you have committed to.
+Upload the files back to the Blob store at the same paths (the paths are what the database refers
+to), e.g. with `vercel blob put` or the Blob dashboard.
 
-**Resumes.** Vercel Blob has no point-in-time restore. Files are only removed by the admin panel's
-delete actions and the clean-up of uploads that never became an application. If an off-site copy
-is required, it needs a separate scheduled copy; this is not built.
+**Restoring the database from the backup.**
+
+```sh
+npm run backup -- get "$(npm run -s backup -- latest-database)" vmr.dump.enc
+npm run backup -- decrypt vmr.dump.enc vmr.dump
+```
+
+Then follow "From a `pg_dump` file" below.
 
 ## Restoring the database
 
@@ -108,8 +187,8 @@ is required, it needs a separate scheduled copy; this is not built.
    `SELECT max(created_at) FROM applications;`.
 3. Either restore the main branch from that point in Neon, or set `DATABASE_URL` in Vercel to the
    new branch's connection string and redeploy.
-4. Call `/api/health`. If it says `"schema":"behind"`, the next request applies the missing
-   changes; call it again.
+4. Call `/api/health`. If it says `"schema":"behind"`, run `npm run db:migrate` with that
+   `DATABASE_URL` (or redeploy, which runs it), then call it again.
 5. Anything submitted after the restore point and before the restore is lost from the database,
    but every application from that period was also emailed to the team (subject
    "Job application: …"), so it can be entered again from those emails.
@@ -128,7 +207,10 @@ that rolling back needs no database step.
 ## Automated checks
 
 - `npm test`: unit and integration tests against an embedded Postgres (PGlite).
+- `npm run test:pg`: the same tests against a real Postgres server (`TEST_DATABASE_URL`, default
+  `postgres://postgres:postgres@localhost:5432/postgres`); each test file gets its own database.
+  `tests/sql-queries.test.ts` runs every hand-written query the other tests don't reach.
 - `npm run build:e2e && npm run test:e2e`: browser, concurrency and load tests against a real
   production build. See `tests/e2e/README.md`.
 - `.github/workflows/ci.yml` runs lint, type checks, both test suites and the build on every push
-  and pull request.
+  and pull request, plus the database tests and the deploy-time migration against Postgres 17.

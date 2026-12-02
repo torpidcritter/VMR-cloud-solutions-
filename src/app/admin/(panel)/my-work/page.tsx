@@ -27,7 +27,7 @@ export default async function MyWorkPage() {
   return (
     <>
       <PageHeader title={`Good to see you, ${me.name.split(" ")[0]}`} description="Your applications, interviews and follow-ups in one place." />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <StatCard label="My open applications" value={w.open} icon={Briefcase} href="/admin/pipeline?assigned=me" />
         <StatCard label="Interviews in 7 days" value={w.interviews.length} icon={CalendarClock} tone="violet" href="/admin/interviews?mine=1" />
         <StatCard label="Follow-ups due" value={w.followUps.length} icon={BellRing} tone={w.followUps.length ? "red" : "green"} href="/admin/candidates?owner=me&followUp=due" />

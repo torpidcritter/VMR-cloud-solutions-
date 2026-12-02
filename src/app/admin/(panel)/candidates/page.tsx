@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { MoreFilters } from "@/components/admin/MoreFilters";
 import Link from "next/link";
 import { Paperclip, UserPlus, Users } from "lucide-react";
 import { requireAdmin } from "@/lib/auth/session";
@@ -71,64 +72,101 @@ export default async function CandidatesPage({ searchParams }: { searchParams: P
           </label>
           <input id="q" name="q" defaultValue={search.q} placeholder="Name, email, phone, title, company, skill…" className="a-field" />
         </div>
-        <div className="lg:col-span-2">
-          <label htmlFor="skill" className="a-label">
-            Skills (all of)
-          </label>
-          <input id="skill" name="skill" defaultValue={search.skill} placeholder="e.g. SAP FI, S/4HANA" list="skill-list" className="a-field" />
-          <datalist id="skill-list">
-            {facets.skills.map((s) => (
-              <option key={s} value={s} />
-            ))}
-          </datalist>
-        </div>
-        <div className="lg:col-span-2">
-          <label htmlFor="resume" className="a-label">
-            Resume contains
-          </label>
-          <input id="resume" name="resume" defaultValue={search.resume} placeholder='e.g. cutover "asset accounting"' className="a-field" />
-        </div>
-        {select("pool", "Talent pool", pools.map((p) => ({ value: p.id, label: p.name })), search.pool)}
-        {select("tag", "Tag", plain(facets.tags), search.tag)}
-        {select("priority", "Priority", CANDIDATE_PRIORITIES.map((p) => ({ value: p, label: CANDIDATE_PRIORITY_LABELS[p] })), search.priority)}
-        {select("owner", "Owner", [{ value: "me", label: "Me" }, { value: "none", label: "No owner" }, ...recruiters.map((r) => ({ value: r.id, label: r.name }))], search.owner, "Anyone")}
-        {select("contacted", "Last contacted", [{ value: "never", label: "Never" }, { value: "30", label: "Not in 30 days" }, { value: "90", label: "Not in 90 days" }, { value: "180", label: "Not in 6 months" }], search.contacted, "Any time")}
-        {select("followUp", "Follow-up", [{ value: "due", label: "Due today or overdue" }, { value: "week", label: "Due within 7 days" }, { value: "any", label: "Has a follow-up date" }], search.followUp)}
-        <div className="grid grid-cols-2 gap-2">
-          <div>
-            <label htmlFor="minYears" className="a-label">
-              Min yrs
+        <MoreFilters active={Object.entries(search).filter(([k, v]) => v && !["q", "page"].includes(k)).length}>
+          <div className="lg:col-span-2">
+            <label htmlFor="skill" className="a-label">
+              Skills (all of)
             </label>
-            <input id="minYears" name="minYears" type="number" min={0} max={60} step={0.5} defaultValue={search.minYears} className="a-field" />
+            <input id="skill" name="skill" defaultValue={search.skill} placeholder="e.g. SAP FI, S/4HANA" list="skill-list" className="a-field" />
+            <datalist id="skill-list">
+              {facets.skills.map((s) => (
+                <option key={s} value={s} />
+              ))}
+            </datalist>
+          </div>
+          <div className="lg:col-span-2">
+            <label htmlFor="resume" className="a-label">
+              Resume contains
+            </label>
+            <input id="resume" name="resume" defaultValue={search.resume} placeholder='e.g. cutover "asset accounting"' className="a-field" />
+          </div>
+          {select(
+            "pool",
+            "Talent pool",
+            pools.map((p) => ({ value: p.id, label: p.name })),
+            search.pool,
+          )}
+          {select("tag", "Tag", plain(facets.tags), search.tag)}
+          {select(
+            "priority",
+            "Priority",
+            CANDIDATE_PRIORITIES.map((p) => ({ value: p, label: CANDIDATE_PRIORITY_LABELS[p] })),
+            search.priority,
+          )}
+          {select("owner", "Owner", [{ value: "me", label: "Me" }, { value: "none", label: "No owner" }, ...recruiters.map((r) => ({ value: r.id, label: r.name }))], search.owner, "Anyone")}
+          {select(
+            "contacted",
+            "Last contacted",
+            [
+              { value: "never", label: "Never" },
+              { value: "30", label: "Not in 30 days" },
+              { value: "90", label: "Not in 90 days" },
+              { value: "180", label: "Not in 6 months" },
+            ],
+            search.contacted,
+            "Any time",
+          )}
+          {select(
+            "followUp",
+            "Follow-up",
+            [
+              { value: "due", label: "Due today or overdue" },
+              { value: "week", label: "Due within 7 days" },
+              { value: "any", label: "Has a follow-up date" },
+            ],
+            search.followUp,
+          )}
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label htmlFor="minYears" className="a-label">
+                Min yrs
+              </label>
+              <input id="minYears" name="minYears" type="number" min={0} max={60} step={0.5} defaultValue={search.minYears} className="a-field" />
+            </div>
+            <div>
+              <label htmlFor="maxYears" className="a-label">
+                Max yrs
+              </label>
+              <input id="maxYears" name="maxYears" type="number" min={0} max={60} step={0.5} defaultValue={search.maxYears} className="a-field" />
+            </div>
           </div>
           <div>
-            <label htmlFor="maxYears" className="a-label">
-              Max yrs
+            <label htmlFor="location" className="a-label">
+              Location
             </label>
-            <input id="maxYears" name="maxYears" type="number" min={0} max={60} step={0.5} defaultValue={search.maxYears} className="a-field" />
+            <input id="location" name="location" defaultValue={search.location} placeholder="City" className="a-field" />
           </div>
-        </div>
-        <div>
-          <label htmlFor="location" className="a-label">
-            Location
-          </label>
-          <input id="location" name="location" defaultValue={search.location} placeholder="City" className="a-field" />
-        </div>
-        {select("availability", "Availability", plain(AVAILABILITY_OPTIONS), search.availability)}
-        {select("stage", "Has application in", APPLICATION_STATUSES.map((s) => ({ value: s, label: APPLICATION_STATUS_LABELS[s] })), search.stage)}
-        {select("specialisation", "Specialisation", plain(facets.specialisations), search.specialisation)}
-        {select(
-          "sort",
-          "Sort by",
-          [
-            { value: "name", label: "Name" },
-            { value: "priority", label: "Priority" },
-            { value: "experience", label: "Experience" },
-            { value: "followup", label: "Follow-up date" },
-          ],
-          sort === "updated" ? "" : sort,
-          "Recently updated",
-        )}
+          {select("availability", "Availability", plain(AVAILABILITY_OPTIONS), search.availability)}
+          {select(
+            "stage",
+            "Has application in",
+            APPLICATION_STATUSES.map((s) => ({ value: s, label: APPLICATION_STATUS_LABELS[s] })),
+            search.stage,
+          )}
+          {select("specialisation", "Specialisation", plain(facets.specialisations), search.specialisation)}
+          {select(
+            "sort",
+            "Sort by",
+            [
+              { value: "name", label: "Name" },
+              { value: "priority", label: "Priority" },
+              { value: "experience", label: "Experience" },
+              { value: "followup", label: "Follow-up date" },
+            ],
+            sort === "updated" ? "" : sort,
+            "Recently updated",
+          )}
+        </MoreFilters>
         <div className="flex items-end justify-end gap-2 sm:col-span-2 lg:col-span-6">
           {filtered && (
             <Link href="/admin/candidates" className="a-btn">

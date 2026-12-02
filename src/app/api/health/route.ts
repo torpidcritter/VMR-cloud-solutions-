@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 
 const digest = (s: string) => createHash("sha256").update(s).digest();
 
-/** The same secret as the daily job unlocks the detailed view, for monitoring. */
+/** The same secret as the hourly job unlocks the detailed view, for monitoring. */
 function detailed(req: Request) {
   const secret = process.env.CRON_SECRET;
   if (!secret || secret.length < 16) return false;
