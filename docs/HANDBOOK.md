@@ -269,7 +269,7 @@ One Next.js application on Vercel serves both the website and the admin panel; a
               |  browse, apply                        |  sign in (password + 2-step)
               v                                       v
   +-------------------------- Vercel: one Next.js 15 app --------------------------+
-  |  Public website + /api forms     Admin panel (/admin)     Hourly job + cron      |
+  |  Public website + /api forms     Admin panel (/admin)     Hourly job (+ cron)  |
   +--------------------------------------------------------------------------------+
               |                                |                         |
               v                                v                         v
