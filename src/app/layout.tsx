@@ -1,34 +1,38 @@
 import type { Metadata, Viewport } from "next";
-import { IBM_Plex_Sans, Inter, Manrope, Source_Serif_4 } from "next/font/google";
+import localFont from "next/font/local";
 import { site } from "@/content/site";
 import "./globals.css";
 
-const inter = Inter({
-  subsets: ["latin"],
+/*
+ * Fonts are self-hosted from src/app/fonts (variable woff2, latin subset, SIL OFL),
+ * so builds never depend on reaching Google Fonts.
+ */
+const inter = localFont({
+  src: "./fonts/inter-latin-wght-normal.woff2",
+  weight: "100 900",
   variable: "--font-inter",
   display: "swap",
 });
 
-const manrope = Manrope({
-  subsets: ["latin"],
-  weight: ["600", "700"],
+const manrope = localFont({
+  src: "./fonts/manrope-latin-wght-normal.woff2",
+  weight: "200 800",
   variable: "--font-manrope",
   display: "swap",
 });
 
 /* Public website typography: an editorial serif for headings, a crisp
  * corporate sans for body copy. The admin panel keeps Inter/Manrope. */
-const plexSans = IBM_Plex_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+const plexSans = localFont({
+  src: "./fonts/ibm-plex-sans-latin-wght-normal.woff2",
+  weight: "100 700",
   variable: "--font-plex",
   display: "swap",
 });
 
-const sourceSerif = Source_Serif_4({
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
-  style: ["normal", "italic"],
+const sourceSerif = localFont({
+  src: "./fonts/source-serif-4-latin-wght-normal.woff2",
+  weight: "200 900",
   variable: "--font-serif",
   display: "swap",
 });
