@@ -31,17 +31,18 @@ export type Tone = keyof typeof TONES;
 export function StatCard({ label, value, icon: Icon, tone = "blue", hint, href }: { label: string; value: number | string; icon: LucideIcon; tone?: Tone; hint?: string; href?: string }) {
   const body = (
     <>
-      <span className={`grid size-11 shrink-0 place-items-center rounded-xl ${TONES[tone]}`}>
-        <Icon aria-hidden className="size-5" />
+      <span className={`grid size-9 shrink-0 place-items-center rounded-xl sm:size-11 ${TONES[tone]}`}>
+        <Icon aria-hidden className="size-[1.125rem] sm:size-5" />
       </span>
       <span className="min-w-0">
-        <span className="block text-2xl font-bold tabular-nums text-ink">{typeof value === "number" ? value.toLocaleString("en-IN") : value}</span>
-        <span className="block truncate text-sm text-muted">{label}</span>
-        {hint && <span className="block truncate text-xs text-muted">{hint}</span>}
+        <span className="block text-xl font-bold tabular-nums text-ink sm:text-2xl">{typeof value === "number" ? value.toLocaleString("en-IN") : value}</span>
+        <span className="block text-sm leading-snug text-muted sm:truncate">{label}</span>
+        {hint && <span className="block text-xs text-muted sm:truncate">{hint}</span>}
       </span>
     </>
   );
-  const cls = "card flex items-center gap-4 p-4";
+  // Two to a row on phones (icon above the figure), icon beside it from "sm" up.
+  const cls = "card flex flex-col items-start gap-2.5 p-3.5 sm:flex-row sm:items-center sm:gap-4 sm:p-4";
   return href ? (
     <Link href={href} className={`${cls} transition-colors hover:border-brand-300`}>
       {body}

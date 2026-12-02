@@ -6,7 +6,7 @@ import { errorMessage, log } from "@/lib/log";
 
 /**
  * Emails to the team that failed to send (a new application, a new CV) are
- * queued here instead of being lost (M-17). The daily job retries each one up
+ * queued here instead of being lost (M-17). The hourly job retries each one up
  * to MAX_ATTEMPTS times with a growing delay; each row is claimed before it is
  * sent, so two runs at once can't send it twice.
  */

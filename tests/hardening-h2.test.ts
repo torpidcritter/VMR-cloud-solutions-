@@ -1,12 +1,12 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import { pickTestDatabase } from "./helpers/db";
 
 /**
  * Hardening milestone H2: access and security controls (H-06, H-07, M-11,
  * M-12, M-14, M-15, M-18, M-19, L-21).
  */
 
-process.env.DB_DRIVER = "pglite";
-delete process.env.PGLITE_DIR;
+await pickTestDatabase();
 delete process.env.MAIL_TRANSPORT;
 delete process.env.CV_STORAGE;
 delete process.env.BLOB_READ_WRITE_TOKEN;

@@ -30,11 +30,9 @@ Options (environment variables):
 
 ## What counts as a failure
 
-- `h1`, `h2` and `load` assert with `ok()` from `env.js`. Each check prints `PASS` or `FAIL`, and any
-  `FAIL` fails the run.
-- The older `run` and `phase*` scripts print what they observed rather than asserting it. They fail
-  the run if they crash, or if any page logged an error (including React hydration errors). Their
-  printed lines should be read when something looks off; turning them into `ok()` checks is
-  outstanding work.
+Every script asserts with `ok()` from `env.js`. Each check prints `PASS` or `FAIL`, and any `FAIL`
+fails the run, as does a crash or an error logged by any page (including React hydration errors).
+About 240 checks run in total. Reminders are sent on the first cron call whatever the hour
+(`REMINDER_HOUR_IST=0`), so the results don't depend on when the run happens.
 
 The runner exits non-zero if any script fails, and CI (`.github/workflows/ci.yml`) uploads the logs.

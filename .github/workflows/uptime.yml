@@ -1,0 +1,63 @@
+# Uptime check: calls the site's health endpoint every 15 minutes and fails
+# (GitHub emails a failed scheduled run to the repository's admins) when the
+# site can't take submissions: the database is down, its schema is behind,
+# or the site doesn't answer. With the CRON_SECRET secret it also fails when
+# the hourly job hasn't run for 3 hours.
+#
+# Set the repository variable SITE_URL (Settings → Secrets and variables →
+# Actions → Variables), e.g. https://vmrcloudsolutions.com, once the site is
+# live. Until then the check only prints a notice.
+#
+# GitHub may delay scheduled runs by several minutes; for second-level
+# alerting point an external monitor (UptimeRobot, Better Stack) at the same URL.
+name: Uptime check
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uptime
+  cancel-in-progress: true
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SITE_URL: ${{ vars.SITE_URL }}
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+    steps:
+      - name: Check the site
+        run: |
+          if [ -z "$SITE_URL" ]; then
+            echo "::notice::Uptime check is not set up yet: add the repository variable SITE_URL."
+            exit 0
+          fi
+          HEALTH_URL="${SITE_URL%/}/api/health"
+          auth=()
+          [ -n "$CRON_SECRET" ] && auth=(-H "Authorization: Bearer $CRON_SECRET")
+          for attempt in 1 2 3; do
+            code=$(curl -sS -o body.json -w '%{http_code}' --max-time 20 "${auth[@]}" "$HEALTH_URL" || echo 000)
+            [ "$code" = "200" ] && break
+            sleep 20
+          done
+          echo "HTTP $code"; cat body.json 2>/dev/null; echo
+          if [ "$code" != "200" ]; then
+            echo "::error::$HEALTH_URL answered $code three times in a row."
+            exit 1
+          fi
+          if [ -n "$CRON_SECRET" ]; then
+            last=$(jq -r '.lastCronAt // empty' body.json)
+            if [ -n "$last" ] && [ $(( $(date +%s) - $(date -d "$last" +%s) )) -gt 10800 ]; then
+              echo "::error::The hourly job last ran at $last (more than 3 hours ago). Check CRON_SECRET and the Cron Jobs tab in Vercel."
+              exit 1
+            fi
+            gave=$(jq -r '.outbox.gaveUp // 0' body.json)
+            [ "$gave" -gt 0 ] && echo "::warning::$gave team email(s) gave up after several tries; see Settings in the admin panel."
+          fi
+          exit 0

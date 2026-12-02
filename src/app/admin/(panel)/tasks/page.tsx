@@ -36,7 +36,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
   return (
     <>
       <PageHeader title="Tasks" description="To-dos for you and the team, linked to the candidate, opening or client they're about." />
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 max-sm:[&>:last-child:nth-child(odd)]:col-span-2">
         <StatCard label="Open" value={counts.open} icon={ListTodo} href={url({ due: undefined, status: undefined })} />
         <StatCard label="Overdue" value={counts.overdue} icon={AlarmClock} tone={counts.overdue ? "red" : "green"} href={url({ due: "overdue", status: undefined })} />
         <StatCard label="Due today" value={counts.today} icon={CalendarCheck} tone="amber" href={url({ due: "today", status: undefined })} />
