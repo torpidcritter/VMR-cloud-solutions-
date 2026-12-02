@@ -592,6 +592,36 @@ footer a:not(.btn):hover { background-size: 100% 1px; }
   .a-table td { padding: 0.75rem 0.9rem; border-bottom: 1px solid var(--color-line); vertical-align: top; }
   .a-table tbody tr:hover { background: var(--color-surface); }
   .a-table tbody tr:last-child td { border-bottom: 0; }
+  /* Phones: one card per row, each cell with its column name above it (TableLabels.tsx sets data-label).
+     Cells without a column name (selection boxes, row actions) sit without a label. */
+  @media (max-width: 639.98px) {
+    .a-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .a-table, .a-table tbody { display: block; }
+    .a-table tbody tr {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.65rem 1rem;
+      padding: 0.9rem 1rem;
+      border-bottom: 1px solid var(--color-line);
+    }
+    .a-table tbody tr:last-child { border-bottom: 0; }
+    .a-table tbody tr:hover { background: transparent; }
+    .a-table td { display: block; padding: 0; border: 0; min-width: 0; overflow-wrap: anywhere; white-space: normal; text-align: left !important; }
+    .a-table td[data-label]:not([data-label=""])::before {
+      content: attr(data-label);
+      display: block;
+      margin-bottom: 0.1rem;
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+    }
+    /* A cell spanning the whole table (an empty-state message) or holding a long value spans the card. */
+    .a-table td[colspan], .a-table td.a-wide, .a-table td:last-child:nth-child(odd) { grid-column: 1 / -1; }
+    .a-table td * { max-width: 100%; }
+    .a-table td:empty { display: none; }
+  }
   .a-chip {
     display: inline-flex;
     align-items: center;

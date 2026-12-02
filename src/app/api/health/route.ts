@@ -5,6 +5,7 @@ import { MIGRATIONS } from "@/lib/db/migrations";
 import { isStorageConfigured, storageDriver } from "@/lib/cv-storage";
 import { isMailConfigured } from "@/lib/mailer";
 import { outboxStats } from "@/lib/data/outbox";
+import { jobRuns } from "@/lib/data/jobs";
 import { errorMessage, log } from "@/lib/log";
 
 export const runtime = "nodejs";
@@ -31,6 +32,7 @@ export async function GET(req: Request) {
   let database: "ok" | "down" | "not_configured" = "not_configured";
   let schema: "current" | "behind" | "unknown" = "unknown";
   let outbox: { pending: number; gaveUp: number } | null = null;
+  let runs: Awaited<ReturnType<typeof jobRuns>> = {};
   if (isDbConfigured()) {
     try {
       const conn = await db();
@@ -38,6 +40,7 @@ export async function GET(req: Request) {
       database = "ok";
       schema = Number(r.v) >= latest ? "current" : "behind";
       outbox = await outboxStats().catch(() => null);
+      if (detailed(req)) runs = await jobRuns().catch(() => ({}));
     } catch (err) {
       database = "down";
       log("error", "health.database_down", { error: errorMessage(err) });
@@ -51,6 +54,8 @@ export async function GET(req: Request) {
       storage: isStorageConfigured() ? storageDriver() : "not_configured",
       email: isMailConfigured() ? "configured" : "not_configured",
       outbox,
+      lastCronAt: runs.cron?.ran_at ?? null,
+      lastBackupAt: runs.backup?.ran_at ?? null,
       responseMs: Date.now() - started,
     });
   }

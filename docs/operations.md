@@ -61,9 +61,23 @@ With the header `Authorization: Bearer <CRON_SECRET>` it also reports storage, e
 emails waiting to be retried (`outbox.pending`), emails that gave up (`outbox.gaveUp`) and the
 response time. Never put the secret in a public monitor's URL.
 
-**Set up (needs VMR):** point an uptime monitor (UptimeRobot, Better Stack or similar) at
-`https://vmrcloudsolutions.com/api/health` every 5 minutes, alerting on anything other than 200.
-The plain URL is enough for this; it reveals nothing.
+**Uptime check (built in).** `.github/workflows/uptime.yml` calls the health check every 15 minutes
+(GitHub can delay scheduled runs by a few minutes) and fails, three tries in a row, when the site
+doesn't answer 200. GitHub emails failed scheduled runs to the repository's admins. With the
+`CRON_SECRET` repository secret it also fails when the hourly job hasn't run for 3 hours, and warns
+about emails that gave up.
+
+**Set up (needs VMR, once):** GitHub → Settings → Secrets and variables → Actions → Variables → add
+`HEALTH_URL` = `https://vmrcloudsolutions.com/api/health`, and the secret `CRON_SECRET` (the same
+value as in Vercel). Until `HEALTH_URL` is set the check only prints a notice. For alerts within a
+minute, also point an external monitor (UptimeRobot, Better Stack) at the same URL; the plain URL
+reveals nothing.
+
+**In-app and email alerts (built in).** Once a day, from 08:00 IST, the hourly job tells every
+active Super Admin, in the bell menu and by email when email works, about:
+
+- team emails about new submissions that failed for good since the last alert;
+- an off-site backup that hasn't run for 36 hours, or that stopped because the store looked empty.
 
 **Logs:** server errors are written as one JSON object per line (`{"time","level","event",...}`)
 and appear in Vercel → Logs. Useful events to search for:
@@ -78,6 +92,7 @@ and appear in Vercel → Logs. Useful events to search for:
 | `outbox.retry_failed`, `outbox.gave_up` | A queued email failed again, or failed its last attempt; see below |
 | `health.database_down` | The health check couldn't reach the database |
 | `cron.done` | The hourly job ran, with counts of what it did (`daily: true` on the run that did the day's clean-up) |
+| `alerts.raised` | The daily alert went to the Super Admins (which alerts) |
 | `db.migrated_at_runtime` | The app applied a database change itself; the deploy step didn't run (see Deploying) |
 
 ## When email fails

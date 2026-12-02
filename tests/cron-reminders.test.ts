@@ -29,6 +29,8 @@ vi.mock("@/lib/data/jobs", () => ({
   recordJobResult: async (...a: unknown[]) => recorded(...a),
   istHour: () => hour.ist,
 }));
+const raise = vi.fn();
+vi.mock("@/lib/data/alerts", () => ({ raiseAlerts: (...a: unknown[]) => raise(...a) }));
 const FILES = { checked: 3, deleted: 1, skipped: null };
 const PRUNED = { keepDays: 365, activity: 4, logins: 2, notifications: 1 };
 vi.mock("@/lib/mailer", async () => {
@@ -61,6 +63,7 @@ describe("GET /api/cron/reminders", () => {
     prune.mockResolvedValue(PRUNED);
     sweep.mockResolvedValue(FILES);
     claimDaily.mockResolvedValue(true);
+    raise.mockResolvedValue(0);
     hour.ist = 9;
   });
 
@@ -81,7 +84,7 @@ describe("GET /api/cron/reminders", () => {
     });
     const res = await call(`Bearer ${SECRET}`);
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ due: 3, sent: 1, failed: 1, notified: 0, daily: true, pruned: PRUNED, files: FILES, outbox: { tried: 0, sent: 0, failed: 0 } });
+    expect(await res.json()).toEqual({ due: 3, sent: 1, failed: 1, notified: 0, alerts: 0, daily: true, pruned: PRUNED, files: FILES, outbox: { tried: 0, sent: 0, failed: 0 } });
     expect(prune).toHaveBeenCalledWith(365);
     expect(send).toHaveBeenCalledTimes(2);
     expect(send.mock.calls[0][0]).toMatchObject({ to: "recruiter@example.test" });
@@ -109,7 +112,7 @@ describe("GET /api/cron/reminders", () => {
     due.mockResolvedValue([interview("a")]);
     claim.mockResolvedValue(true);
     send.mockResolvedValue({});
-    expect(await (await call(`Bearer ${SECRET}`)).json()).toEqual({ due: 1, sent: 1, failed: 0, notified: 0, daily: true, pruned: null, files: null, outbox: { tried: 0, sent: 0, failed: 0 } });
+    expect(await (await call(`Bearer ${SECRET}`)).json()).toEqual({ due: 1, sent: 1, failed: 0, notified: 0, alerts: 0, daily: true, pruned: null, files: null, outbox: { tried: 0, sent: 0, failed: 0 } });
     err.mockRestore();
   });
 
@@ -124,6 +127,7 @@ describe("GET /api/cron/reminders", () => {
     claimDaily.mockResolvedValue(false);
     expect(await (await call(`Bearer ${SECRET}`)).json()).toMatchObject({ sent: 1, notified: 0, daily: false, pruned: null, files: null });
     expect(claimDue).not.toHaveBeenCalled();
+    expect(raise).not.toHaveBeenCalled();
     expect(prune).not.toHaveBeenCalled();
     expect(sweep).not.toHaveBeenCalled();
     expect(recorded).toHaveBeenCalledWith("cron", expect.objectContaining({ sent: 1, daily: false }));
@@ -133,5 +137,6 @@ describe("GET /api/cron/reminders", () => {
     claimDaily.mockResolvedValue(true);
     expect(await (await call(`Bearer ${SECRET}`)).json()).toMatchObject({ notified: 1, daily: true, pruned: PRUNED, files: FILES });
     expect(claimDaily).toHaveBeenCalledWith("maintenance");
+    expect(raise).toHaveBeenCalledWith("https://site.example.test");
   });
 });

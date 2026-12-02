@@ -12,6 +12,8 @@ OUT="${E2E_OUT:-${TMPDIR:-/tmp}/vmr-e2e}"
 mkdir -p "$OUT"
 export E2E_OUT="$OUT" E2E_SERVER_LOG="$OUT/server.log"
 export DB_DRIVER=pglite PGLITE_DIR="$OUT/pgdata" CV_STORAGE=local CV_LOCAL_DIR="$OUT/cvdata" MAIL_TRANSPORT=log
+# Reminders go out on the first run whatever the hour, so results don't depend on when CI runs.
+export REMINDER_HOUR_IST=0
 export ADMIN_SETUP_KEY="${ADMIN_SETUP_KEY:-test-setup-key}" CRON_SECRET="${CRON_SECRET:-test-cron-secret-1234567}"
 PORT="${PORT:-3000}"
 export E2E_BASE_URL="${E2E_BASE_URL:-http://localhost:$PORT}"
@@ -37,7 +39,6 @@ failed=0
 for s in $SCRIPTS; do
   echo "== $s"
   if node "tests/e2e/$s.js" > "$OUT/$s.log" 2>&1; then status=0; else status=$?; fi
-  # Older scripts print their checks; they must finish and report no page errors.
   if [ $status -ne 0 ] || grep -q "^FAIL" "$OUT/$s.log" || (grep -q "^errors:" "$OUT/$s.log" && ! grep -q "^errors: none" "$OUT/$s.log"); then
     echo "   failed (log: $OUT/$s.log)"; tail -15 "$OUT/$s.log"; failed=1
   else

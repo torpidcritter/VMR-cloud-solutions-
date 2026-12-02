@@ -50,7 +50,7 @@ All pages: Home · About · Services (SAP recruitment + 8 technology service pag
 
 1. Browser and server share one schema (`src/lib/cv.ts`): every field, PDF/DOC/DOCX only, max 4 MB, data-processing consent required.
 2. The server rejects requests from other sites (Origin check), bots (honeypot + timing) and floods (5 per 10 min per IP).
-3. The file's bytes are checked (`src/lib/file-check.ts`): it must really be a PDF/DOC/DOCX matching its extension, with no macros, scripts, ActiveX or embedded files.
+3. The file's bytes are checked (`src/lib/file-check.ts`): it must really be a PDF/DOC/DOCX matching its extension, with no macros, scripts, ActiveX, embedded files or objects, auto-submitting forms, remote templates or DDE fields. Compressed PDF object streams and the XML inside Word files are opened and checked too.
 4. The CV and a JSON record (details + consent time and version) are saved to **private** storage under a random ID (`src/lib/cv-storage.ts`); no personal data appears in file paths.
 5. The recruitment team gets an email with the details and the CV attached.
 
@@ -61,7 +61,7 @@ If storage or email isn't configured, the form says uploads are temporarily unav
 - **Storage:** Vercel dashboard → Storage → Create → **Blob**, access **Private**, connect it to this project (Production and Preview). Vercel adds `BLOB_STORE_ID` or `BLOB_READ_WRITE_TOKEN`; either works, also under a custom prefix. Connect only one store. Redeploy. Stored CVs can be browsed and downloaded in the Blob store's file browser.
 - **Email:** set the `SMTP_*` variables and `MAIL_FROM` (see `.env.example`). Optional `CV_TO` (defaults to `CAREERS_TO`, then hr@).
 
-Limits: 4 MB per CV (Vercel's request limit is 4.5 MB). The rate limit is per server instance. Content checks are structural and not an antivirus scan.
+Limits: 4 MB per CV (Vercel's request limit is 4.5 MB). The rate limit is per server instance. Content checks are structural (including compressed PDF streams and the XML inside Word files: scripts, macros, embedded objects, auto-submitting forms, remote templates and DDE fields) and not an antivirus scan.
 
 ## Forms
 

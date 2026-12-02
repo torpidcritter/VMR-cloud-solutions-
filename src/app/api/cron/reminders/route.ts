@@ -10,6 +10,7 @@ import { getSettings } from "@/lib/data/settings";
 import { sweepOrphanFiles } from "@/lib/data/files";
 import { retryOutbox } from "@/lib/data/outbox";
 import { claimDailyJob, istHour, recordJobResult } from "@/lib/data/jobs";
+import { raiseAlerts } from "@/lib/data/alerts";
 import { errorMessage, log } from "@/lib/log";
 
 export const dynamic = "force-dynamic";
@@ -43,26 +44,39 @@ async function inAppReminders() {
   return notified;
 }
 
-/** In-app task and follow-up reminders go out from 08:00 IST, once a day. */
-const MORNING_HOUR_IST = 8;
+/**
+ * In-app task and follow-up reminders go out from 08:00 IST, once a day.
+ * REMINDER_HOUR_IST changes the hour (0 sends them on the day's first run).
+ */
+const morningHour = () => {
+  const h = Number(process.env.REMINDER_HOUR_IST);
+  return Number.isInteger(h) && h >= 0 && h <= 23 && process.env.REMINDER_HOUR_IST !== "" ? h : 8;
+};
 
 /**
  * Runs every hour (vercel.json). Each run:
  * - retries team emails that failed to send (hourly, so a fixed SMTP server catches up quickly);
  * - emails each interview panel once, about 24 hours before the interview.
  * From 08:00 IST it also posts the day's in-app reminders for due tasks and follow-ups
- * (each task once a day). Once a day it deletes audit entries past the retention period and
+ * (each task once a day) and, once a day, alerts Super Admins to failed team emails or an
+ * overdue backup (lib/data/alerts.ts). Once a day it deletes audit entries past the retention period and
  * stored files nothing points to. Every step claims its work first, so the route is safe to
  * run as often as you like, and by hand.
  */
 export async function GET(req: Request) {
   if (!authorised(req)) return NextResponse.json({ error: "Not allowed" }, { status: 401 });
   let notified = 0;
-  if (istHour() >= MORNING_HOUR_IST) {
+  let alerts = 0;
+  if (istHour() >= morningHour()) {
     try {
       notified = await inAppReminders();
     } catch (err) {
       log("error", "cron.reminders_failed", { error: errorMessage(err) });
+    }
+    try {
+      alerts = await raiseAlerts(process.env.ADMIN_ORIGIN?.replace(/\/$/, "") || new URL(req.url).origin);
+    } catch (err) {
+      log("error", "cron.alerts_failed", { error: errorMessage(err) });
     }
   }
   let pruned: Awaited<ReturnType<typeof pruneAudit>> | null = null;
@@ -86,7 +100,7 @@ export async function GET(req: Request) {
     }
   }
   if (!isMailConfigured()) {
-    const body = { sent: 0, notified, daily, pruned, files, skipped: "Email is not configured" };
+    const body = { sent: 0, notified, alerts, daily, pruned, files, skipped: "Email is not configured" };
     await recordJobResult("cron", { notified, daily, mail: false }).catch(() => {});
     return NextResponse.json(body);
   }
@@ -134,5 +148,5 @@ export async function GET(req: Request) {
   }
   log("info", "cron.done", { due: due.length, sent, failed: failed.length, notified, daily, outbox });
   await recordJobResult("cron", { due: due.length, sent, failed: failed.length, notified, daily, mail: true }).catch(() => {});
-  return NextResponse.json({ due: due.length, sent, failed: failed.length, notified, daily, pruned, files, outbox });
+  return NextResponse.json({ due: due.length, sent, failed: failed.length, notified, alerts, daily, pruned, files, outbox });
 }

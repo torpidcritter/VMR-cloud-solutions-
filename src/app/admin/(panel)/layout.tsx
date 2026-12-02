@@ -6,6 +6,7 @@ import { requireAdmin } from "@/lib/auth/session";
 import { can, ROLE_LABELS, type Permission } from "@/lib/auth/permissions";
 import { AdminNav, type NavGroup, type NavItem } from "@/components/admin/AdminNav";
 import { Toaster } from "@/components/admin/Toaster";
+import { TableLabels } from "@/components/admin/TableLabels";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { Bell } from "lucide-react";
 import { unreadCount } from "@/lib/data/notifications";
@@ -130,6 +131,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
         </main>
       </div>
       <Toaster />
+      <TableLabels />
     </>
   );
 }

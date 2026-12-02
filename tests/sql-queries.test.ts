@@ -27,6 +27,7 @@ const audit = await import("@/lib/data/audit");
 const interviews = await import("@/lib/data/interviews");
 const jobs = await import("@/lib/data/jobs");
 const { totpAt, currentStep } = await import("@/lib/auth/totp");
+const alerts = await import("@/lib/data/alerts");
 
 let adminId = "";
 let openingId = "";
@@ -148,5 +149,19 @@ describe("hand-written SQL runs against real tables", () => {
     const id = await openings.createOpening(data, adminId);
     await openings.deleteOpening(id);
     expect((await openings.listOpenings({})).map((o) => o.id)).not.toContain(id);
+  });
+
+  it("alerts Super Admins once a day about failed emails and an overdue backup", async () => {
+    const conn = await db();
+    // One team email that failed for good, and a backup that last ran two days ago.
+    await conn.query(`INSERT INTO notification_outbox (kind, mail, attempts) VALUES ('careers', '{}'::jsonb, 6)`);
+    await conn.query(`UPDATE job_runs SET ran_at = now() - interval '48 hours' WHERE job = 'backup'`);
+    expect((await alerts.findAlerts()).alerts.map((a) => a.key)).toEqual(["outbox", "backup"]);
+    expect(await alerts.raiseAlerts("https://site.example.test")).toBe(2);
+    expect(await alerts.raiseAlerts("https://site.example.test")).toBe(0); // once a day
+    const notes = await conn.query<{ title: string }>(`SELECT title FROM notifications WHERE user_id = $1 AND kind = 'alert' ORDER BY title`, [adminId]);
+    expect(notes.map((n) => n.title)).toEqual(["1 team email could not be sent", "The off-site backup is overdue"]);
+    // The same given-up email isn't raised again on another day.
+    expect((await alerts.findAlerts()).alerts.map((a) => a.key)).toEqual(["backup"]);
   });
 });
