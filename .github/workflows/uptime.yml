@@ -4,9 +4,9 @@
 # or the site doesn't answer. With the CRON_SECRET secret it also fails when
 # the hourly job hasn't run for 3 hours.
 #
-# Set the repository variable HEALTH_URL (Settings → Secrets and variables →
-# Actions → Variables), e.g. https://vmrcloudsolutions.com/api/health, once
-# the site is live. Until then the check only prints a notice.
+# Set the repository variable SITE_URL (Settings → Secrets and variables →
+# Actions → Variables), e.g. https://vmrcloudsolutions.com, once the site is
+# live. Until then the check only prints a notice.
 #
 # GitHub may delay scheduled runs by several minutes; for second-level
 # alerting point an external monitor (UptimeRobot, Better Stack) at the same URL.
@@ -29,15 +29,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
-      HEALTH_URL: ${{ vars.HEALTH_URL }}
+      SITE_URL: ${{ vars.SITE_URL }}
       CRON_SECRET: ${{ secrets.CRON_SECRET }}
     steps:
       - name: Check the site
         run: |
-          if [ -z "$HEALTH_URL" ]; then
-            echo "::notice::Uptime check is not set up yet: add the repository variable HEALTH_URL."
+          if [ -z "$SITE_URL" ]; then
+            echo "::notice::Uptime check is not set up yet: add the repository variable SITE_URL."
             exit 0
           fi
+          HEALTH_URL="${SITE_URL%/}/api/health"
           auth=()
           [ -n "$CRON_SECRET" ] && auth=(-H "Authorization: Bearer $CRON_SECRET")
           for attempt in 1 2 3; do

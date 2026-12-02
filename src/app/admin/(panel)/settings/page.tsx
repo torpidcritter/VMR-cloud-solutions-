@@ -29,9 +29,11 @@ export default async function SettingsPage() {
     ["Resume storage (private Blob)", isStorageConfigured(), "Needed to keep resumes for download here. Connect a private Vercel Blob store."],
     [
       "Hourly job",
-      hours(cron) < 3,
-      cron ? `Reminders, email retries and clean-up. Last ran ${timeAgo(cron)}.` : "Sends reminders, retries emails and cleans up. Needs CRON_SECRET in Vercel; it hasn't run yet.",
-      cron ? (hours(cron) < 3 ? "Running" : "Late") : "Not run yet",
+      hours(cron) < 26,
+      cron
+        ? `Reminders, email retries and clean-up. Last ran ${timeAgo(cron)}.${hours(cron) >= 3 && hours(cron) < 26 ? " Running once a day; the GitHub hourly job isn't set up (see the operations runbook)." : ""}`
+        : "Sends reminders, retries emails and cleans up. Needs CRON_SECRET in Vercel; it hasn't run yet.",
+      cron ? (hours(cron) < 3 ? "Running" : hours(cron) < 26 ? "Daily only" : "Late") : "Not run yet",
     ],
     [
       "Off-site backup",

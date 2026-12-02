@@ -11,7 +11,7 @@ Written for whoever looks after the Vercel and Neon accounts.
 | Database | Neon Postgres (`DATABASE_URL`) | Applications, candidates, openings, clients, users, audit log, email queue |
 | Resumes | Vercel Blob, private (`BLOB_STORE_ID` or `BLOB_READ_WRITE_TOKEN`, added when the store is connected) | Uploaded CV files and their JSON records |
 | Email | Your SMTP server (`SMTP_*`, `MAIL_FROM`) | Nothing is stored there by the site |
-| Hourly job | Vercel Cron → `/api/cron/reminders` (`CRON_SECRET`) | Reminders, email retries, daily audit and file clean-up |
+| Hourly job | `/api/cron/reminders` (`CRON_SECRET`): Vercel Cron daily at 08:00 IST, GitHub Actions every hour in between | Reminders, email retries, daily audit and file clean-up |
 | Off-site backup | GitHub Actions → `.github/workflows/backup.yml`, nightly | Encrypted copies of the database and every resume, in an S3-compatible bucket |
 
 ## Deploying
@@ -67,9 +67,8 @@ doesn't answer 200. GitHub emails failed scheduled runs to the repository's admi
 `CRON_SECRET` repository secret it also fails when the hourly job hasn't run for 3 hours, and warns
 about emails that gave up.
 
-**Set up (needs VMR, once):** GitHub → Settings → Secrets and variables → Actions → Variables → add
-`HEALTH_URL` = `https://vmrcloudsolutions.com/api/health`, and the secret `CRON_SECRET` (the same
-value as in Vercel). Until `HEALTH_URL` is set the check only prints a notice. For alerts within a
+**Set up (needs VMR, once):** the same `SITE_URL` variable and `CRON_SECRET` secret as the hourly job
+(see above). Until `SITE_URL` is set the check only prints a notice. For alerts within a
 minute, also point an external monitor (UptimeRobot, Better Stack) at the same URL; the plain URL
 reveals nothing.
 
@@ -112,7 +111,9 @@ later. The site never shows success for a submission it couldn't keep.
 
 ## The hourly job
 
-Vercel Cron calls `/api/cron/reminders` at half past every hour (`vercel.json`). Each run:
+`/api/cron/reminders` is called every hour. Vercel's Hobby plan allows its own cron only once a day,
+so Vercel calls it at 08:00 IST (`vercel.json`) and `.github/workflows/hourly-job.yml` calls it at
+half past every hour. Each run:
 
 - retries team emails that failed to send;
 - emails each interview panel once, about 24 hours before the interview, with a calendar file;
@@ -120,13 +121,14 @@ Vercel Cron calls `/api/cron/reminders` at half past every hour (`vercel.json`).
 - on the first run of each IST day, deletes audit entries past the retention period and stored files
   nothing points to.
 
+**Set up (needs VMR, once):** GitHub → Settings → Secrets and variables → Actions: add the variable
+`SITE_URL` = `https://vmrcloudsolutions.com` and the secret `CRON_SECRET` (the same value as in
+Vercel). Without them only the daily Vercel run happens, and everything still works, just less often.
+On a Vercel Pro plan you can set the `vercel.json` schedule to `"30 * * * *"` and delete the workflow.
+
 Every step claims its work in the database first (`interviews.reminded_at`, `tasks.reminded_on`,
 `job_runs`), so overlapping runs, or a run by hand, never send anything twice. Settings → Connections
 shows when it last ran.
-
-Hourly cron jobs need a Vercel Pro (or higher) plan; on the Hobby plan Vercel refuses the deploy. On
-Hobby, change the schedule back to once a day (`"30 2 * * *"`, 08:00 IST): everything still works,
-reminders and retries are just less frequent.
 
 ## Backups
 

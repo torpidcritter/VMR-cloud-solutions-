@@ -89,7 +89,7 @@ Recruitment admin for job openings, applications, the talent bank and enquiries.
 - **Analytics:** conversion by stage, time to hire, first response, results by source, opening, recruiter and client, skill demand, all with date ranges and CSV export.
 - **Admin:** users and roles, settings, email templates, in-app notifications, and an audit log of changes, record views and every sign-in attempt, with filters, CSV export and a retention period.
 
-**Hourly job:** `vercel.json` calls `/api/cron/reminders` every hour (needs a Vercel Pro plan; see the runbook for Hobby). Set `CRON_SECRET` (16+ characters) in Vercel so it can run. It sends interview reminders about 24 hours ahead (needs SMTP) and retries failed team emails; from 08:00 IST it posts task and follow-up reminders, and once a day it deletes audit entries older than the retention period set in Settings and files nothing points to.
+**Hourly job:** `/api/cron/reminders` runs every hour: Vercel Cron once a day at 08:00 IST (`vercel.json`, Hobby plan) and a GitHub Action in between (set the `SITE_URL` variable and `CRON_SECRET` secret in GitHub; see the runbook). Set `CRON_SECRET` (16+ characters) in Vercel so it can run. It sends interview reminders about 24 hours ahead (needs SMTP) and retries failed team emails; from 08:00 IST it posts task and follow-up reminders, and once a day it deletes audit entries older than the retention period set in Settings and files nothing points to.
 
 **Off-site backup:** a nightly GitHub Action copies the database and every resume, encrypted, to an S3-compatible bucket (Cloudflare R2, Backblaze B2, AWS S3). It needs a few GitHub secrets first; set-up and restore are in [`docs/operations.md`](docs/operations.md#backups).
 

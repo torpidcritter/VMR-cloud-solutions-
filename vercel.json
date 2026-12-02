@@ -1,4 +1,4 @@
 {
   "buildCommand": "npm run build && npm run db:migrate",
-  "crons": [{ "path": "/api/cron/reminders", "schedule": "30 * * * *" }]
+  "crons": [{ "path": "/api/cron/reminders", "schedule": "30 2 * * *" }]
 }
