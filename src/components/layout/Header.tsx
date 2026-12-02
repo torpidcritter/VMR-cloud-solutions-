@@ -326,6 +326,6 @@ export function Header() {
 
 function ActiveDot() {
   return (
-    <span aria-hidden className="absolute bottom-0.5 left-1/2 h-[3px] w-4 -translate-x-1/2 rounded-full bg-gradient-to-r from-accent-500 to-brand-500" />
+    <span aria-hidden className="absolute bottom-0.5 left-1/2 h-[2px] w-4 -translate-x-1/2 rounded-full bg-brand-500" />
   );
 }

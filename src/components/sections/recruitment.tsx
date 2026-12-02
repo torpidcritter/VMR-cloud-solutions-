@@ -36,9 +36,9 @@ const groupIcons: Record<SapAreaGroup["icon"], LucideIcon> = {
 
 /** Accent per service so the three offerings read as distinct. */
 const serviceAccent = [
-  { rule: "from-brand-500 to-brand-400", chip: "bg-brand-50 text-brand-600", hover: "group-hover:bg-brand-600" },
-  { rule: "from-sky-brand to-brand-400", chip: "bg-sky-soft text-[#0284b0] dark:bg-sky-brand/10 dark:text-sky-brand", hover: "group-hover:bg-[#0284b0]" },
-  { rule: "from-accent-500 to-accent-400", chip: "bg-accent-500/10 text-accent-600", hover: "group-hover:bg-accent-600" },
+  { rule: "from-brand-500 to-brand-500", chip: "bg-brand-50 text-brand-600", hover: "group-hover:bg-brand-600" },
+  { rule: "from-sky-brand to-sky-brand", chip: "bg-sky-soft text-[#0284b0] dark:bg-sky-brand/10 dark:text-sky-brand", hover: "group-hover:bg-[#0284b0]" },
+  { rule: "from-accent-500 to-accent-500", chip: "bg-accent-500/10 text-accent-600", hover: "group-hover:bg-accent-600" },
 ];
 
 /* ------------------------------------------------------------------ */
@@ -53,7 +53,7 @@ export function RecruitmentServiceCards() {
         const accent = serviceAccent[i % serviceAccent.length];
         return (
           <li key={s.slug} data-reveal style={{ ["--reveal-delay" as string]: `${i * 80}ms` }} className="group card card-hover relative flex flex-col overflow-hidden">
-            <span aria-hidden className={`h-[3px] w-full bg-gradient-to-r ${accent.rule}`} />
+            <span aria-hidden className={`h-[2px] w-full bg-gradient-to-r ${accent.rule}`} />
             <div className="flex flex-1 flex-col p-6 md:p-8">
               <div className="flex items-start justify-between">
                 <span className={`grid size-12 place-items-center rounded-xl transition-colors duration-300 group-hover:text-white ${accent.chip} ${accent.hover}`}>
@@ -189,7 +189,7 @@ export function SapAreasGrid({ dark = false }: { dark?: boolean }) {
                     dark ? "hover:bg-white/[0.04]" : "hover:bg-brand-50/50"
                   }`}
                 >
-                  <span className={`font-display text-lg font-bold tracking-tight md:text-xl ${dark ? "text-white" : "text-ink"}`}>
+                  <span className={`font-display text-lg font-semibold tracking-tight md:text-xl ${dark ? "text-white" : "text-ink"}`}>
                     <span className={`mr-1 text-[0.7em] font-semibold ${dark ? "text-slate-500" : "text-muted"}`}>SAP</span>
                     {a.code}
                   </span>

@@ -48,7 +48,7 @@ export default function AboutPage() {
             {pillars.map((p, i) => (
               <li key={p.title} data-reveal style={{ ["--reveal-delay" as string]: `${i * 80}ms` }} className="card p-7">
                 <span className="brand-rule block" />
-                <h3 className="mt-6 font-display text-2xl font-bold tracking-tight">{p.title}</h3>
+                <h3 className="mt-6 font-display text-2xl font-semibold tracking-tight">{p.title}</h3>
                 <p className="mt-3 text-[0.95rem] leading-relaxed text-muted">{p.text}</p>
               </li>
             ))}
@@ -71,7 +71,7 @@ export default function AboutPage() {
                 <span aria-hidden className="absolute left-0 top-1 grid size-6 place-items-center rounded-full border-2 border-brand-500 bg-card">
                   <span className="size-2 rounded-full bg-brand-500" />
                 </span>
-                <p className="font-display text-sm font-bold text-brand-600">{t.period}</p>
+                <p className="font-display text-sm font-semibold text-brand-600">{t.period}</p>
                 <h3 className="mt-2 text-xl font-semibold tracking-tight">{t.title}</h3>
                 <p className="mt-2 max-w-xl text-[0.975rem] leading-relaxed text-muted">{t.text}</p>
               </li>
@@ -114,7 +114,7 @@ export default function AboutPage() {
           <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             {values.map((v, i) => (
               <li key={v.title} data-reveal style={{ ["--reveal-delay" as string]: `${i * 60}ms` }} className="card card-hover p-6">
-                <span className="font-display text-sm font-bold text-brand-500">{String(i + 1).padStart(2, "0")}</span>
+                <span className="font-display text-sm font-semibold text-brand-500">{String(i + 1).padStart(2, "0")}</span>
                 <h3 className="mt-4 text-lg font-semibold tracking-tight">{v.title}</h3>
                 <p className="mt-2 text-[0.925rem] leading-relaxed text-muted">{v.text}</p>
               </li>
@@ -150,7 +150,7 @@ export default function AboutPage() {
               ["Growth", "Room to build skills and take on responsibility."],
             ].map(([t, d]) => (
               <li key={t} className="rounded-2xl border border-line p-6">
-                <p className="font-display text-lg font-bold">{t}</p>
+                <p className="font-display text-lg font-semibold">{t}</p>
                 <p className="mt-2 text-sm leading-relaxed text-muted">{d}</p>
               </li>
             ))}

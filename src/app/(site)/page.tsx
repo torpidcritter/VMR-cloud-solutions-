@@ -23,7 +23,7 @@ export default function HomePage() {
           <div className="lg:col-span-6 xl:col-span-6">
             <p className="eyebrow text-[0.7rem] sm:text-xs">{recruitmentPositioning.eyebrow}</p>
             <h1 className="t-display mt-6">
-              SAP Recruitment &amp; <span className="bg-gradient-to-r from-brand-600 to-[#0aa6e0] bg-clip-text text-transparent">SAP Staffing Solutions.</span>
+              SAP Recruitment &amp; <span className="text-brand-600">SAP Staffing Solutions.</span>
             </h1>
             <p className="lead mt-6 max-w-xl">{recruitmentPositioning.summary}</p>
             <div className="mt-9 flex flex-col gap-3 sm:flex-row">
@@ -95,7 +95,7 @@ export default function HomePage() {
                 ))}
               </dl>
             </div>
-            <p className="mt-5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-xl bg-surface px-5 py-4 font-display text-[0.95rem] font-bold text-ink">
+            <p className="mt-5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-xl bg-surface px-5 py-4 font-display text-[0.95rem] font-semibold text-ink">
               {pillars.map((p, i) => (
                 <span key={p.title} className="inline-flex items-center gap-3">
                   {i > 0 && <span aria-hidden className="size-1.5 rounded-full bg-accent-500" />}
@@ -119,7 +119,7 @@ export default function HomePage() {
                 className={`flex flex-col py-10 md:py-12 ${i % 2 === 1 ? "border-l border-line pl-5 sm:pl-8" : "pr-4"} ${i >= 2 ? "border-t border-line lg:border-t-0" : ""} ${i === 2 ? "lg:border-l lg:pl-8" : ""}`}
               >
                 <dt className="order-2 mt-3 text-sm font-semibold text-ink-soft">{s.label}</dt>
-                <dd className={`order-1 whitespace-nowrap font-display font-bold leading-none tracking-tight text-ink ${s.value.length > 6 ? "text-[clamp(1.35rem,0.9rem+1.6vw,2.4rem)]" : "text-[clamp(1.6rem,1.1rem+2vw,2.75rem)]"}`}>
+                <dd className={`order-1 whitespace-nowrap font-display font-semibold leading-none tracking-tight text-ink ${s.value.length > 6 ? "text-[clamp(1.35rem,0.9rem+1.6vw,2.4rem)]" : "text-[clamp(1.6rem,1.1rem+2vw,2.75rem)]"}`}>
                   {"countTo" in s ? <CountUp to={s.countTo} prefix={s.prefix} /> : s.value}
                 </dd>
                 <dd className="order-3 mt-1 text-[0.8rem] text-muted">{s.note}</dd>

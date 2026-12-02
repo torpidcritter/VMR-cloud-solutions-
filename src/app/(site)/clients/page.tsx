@@ -88,11 +88,11 @@ export default function ClientsPage() {
               <dl className="flex gap-10 lg:col-span-4 lg:justify-end">
                 <div>
                   <dt className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">Organisations</dt>
-                  <dd className="mt-2 font-display text-5xl font-bold tracking-tight text-white">{count}</dd>
+                  <dd className="mt-2 font-display text-5xl font-semibold tracking-tight text-white">{count}</dd>
                 </div>
                 <div>
                   <dt className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">Established</dt>
-                  <dd className="mt-2 font-display text-5xl font-bold tracking-tight text-white">{site.establishedYear}</dd>
+                  <dd className="mt-2 font-display text-5xl font-semibold tracking-tight text-white">{site.establishedYear}</dd>
                 </div>
               </dl>
             )}
@@ -134,7 +134,7 @@ export default function ClientsPage() {
           </div>
           <div data-reveal className="card p-7 md:p-8 lg:col-span-5">
             <Handshake aria-hidden className="size-7 text-brand-600" strokeWidth={1.5} />
-            <p className="mt-5 font-display text-xl font-bold tracking-tight text-ink">Talk to our recruitment team</p>
+            <p className="mt-5 font-display text-xl font-semibold tracking-tight text-ink">Talk to our recruitment team</p>
             <p className="mt-2 text-[0.95rem] leading-relaxed text-muted">Contract, permanent and project staffing for SAP programmes.</p>
             <div className="mt-6 flex flex-col gap-3 sm:flex-row lg:flex-col xl:flex-row">
               <Link href="/contact?service=contract-sap-recruitment" className="btn btn-primary">

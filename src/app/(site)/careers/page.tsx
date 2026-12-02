@@ -118,7 +118,7 @@ export default async function CareersPage() {
             {careerAreas.map((a, i) => (
               <li key={a} data-reveal style={{ ["--reveal-delay" as string]: `${(i % 5) * 50}ms` }} className="card flex items-center justify-between gap-3 px-5 py-4">
                 <span className="text-[0.95rem] font-semibold text-ink">{a}</span>
-                <span className="font-display text-xs font-bold text-line-strong">{String(i + 1).padStart(2, "0")}</span>
+                <span className="font-display text-xs font-semibold text-line-strong">{String(i + 1).padStart(2, "0")}</span>
               </li>
             ))}
           </ul>

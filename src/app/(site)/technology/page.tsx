@@ -81,7 +81,7 @@ export default function TechnologyPage() {
                       <t.icon aria-hidden className="size-6 text-sky-brand" strokeWidth={1.6} />
                       <span className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">{t.kind}</span>
                     </div>
-                    <h3 className="relative mt-8 font-display text-5xl font-bold tracking-tight !text-white">{t.name}</h3>
+                    <h3 className="relative mt-8 font-display text-5xl font-semibold tracking-tight !text-white">{t.name}</h3>
                   </div>
                   <div className="flex flex-1 flex-col p-7">
                     <p className="text-[0.95rem] leading-relaxed text-muted">{t.text}</p>
