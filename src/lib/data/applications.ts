@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { notify } from "./notifications";
+import { applicationVisibleSql, candidateVisibleSql, ownRecordsScope } from "@/lib/auth/scope";
 import { db } from "@/lib/db/client";
 import { normaliseEmail } from "@/lib/auth/session";
 import { ACTIVE_SHORTLIST, APPLICATION_SOURCES, APPLICATION_STATUSES, FUNNEL_STAGES, canMoveApplication, type ApplicationSource, type ApplicationStatus } from "./constants";
@@ -192,7 +193,7 @@ export type ApplicationRow = {
 const isDate = (v?: string | null) => isIsoDate(v);
 const isUuid = (v?: string) => !!v && /^[0-9a-f-]{36}$/i.test(v);
 
-function whereClause(f: ApplicationFilters) {
+function whereClause(f: ApplicationFilters, scope: string | null) {
   const params: unknown[] = [];
   const where: string[] = [];
   const add = (sql: (n: number) => string, value: unknown) => {
@@ -222,6 +223,7 @@ function whereClause(f: ApplicationFilters) {
     if (ids.length) add((n) => `a.id = ANY($${n}::uuid[])`, ids);
     else where.push("false");
   }
+  if (scope) add((n) => applicationVisibleSql("a", n), scope);
   return { sql: where.length ? `WHERE ${where.join(" AND ")}` : "", params };
 }
 
@@ -234,7 +236,7 @@ const SELECT = `SELECT a.id, a.number, a.source, a.position, a.experience, a.mes
 
 export async function listApplications(f: ApplicationFilters, { page = 1, pageSize = 25 }: { page?: number; pageSize?: number } = {}) {
   const conn = await db();
-  const { sql, params } = whereClause(f);
+  const { sql, params } = whereClause(f, await ownRecordsScope());
   const offset = (Math.max(1, page) - 1) * pageSize;
   const rows = await conn.query<ApplicationRow>(`${SELECT} ${FROM} ${sql} ORDER BY a.submitted_at DESC LIMIT ${pageSize} OFFSET ${offset}`, params);
   const [stats] = await conn.query<Record<string, number>>(
@@ -253,7 +255,7 @@ export async function listApplications(f: ApplicationFilters, { page = 1, pageSi
 /** Rows for CSV export (no paging, capped for safety). */
 export async function exportApplications(f: ApplicationFilters) {
   const conn = await db();
-  const { sql, params } = whereClause(f);
+  const { sql, params } = whereClause(f, await ownRecordsScope());
   return conn.query<ApplicationRow>(`${SELECT} ${FROM} ${sql} ORDER BY a.submitted_at DESC LIMIT 10000`, params);
 }
 
@@ -287,10 +289,11 @@ export type ApplicationEvent = {
 
 export async function getApplication(id: string) {
   if (!isUuid(id)) return null;
+  const scope = await ownRecordsScope();
   const conn = await db();
   const [row] = await conn.query<ApplicationRow & { preferred_location: string; employment_type: string; candidate_experience: string }>(
-    `${SELECT}, c.preferred_location, c.employment_type, c.experience AS candidate_experience ${FROM} WHERE a.id = $1`,
-    [id],
+    `${SELECT}, c.preferred_location, c.employment_type, c.experience AS candidate_experience ${FROM} WHERE a.id = $1${scope ? ` AND ${applicationVisibleSql("a", 2)}` : ""}`,
+    scope ? [id, scope] : [id],
   );
   if (!row) return null;
   const events = await conn.query<ApplicationEvent>(
@@ -376,10 +379,11 @@ export async function deleteApplication(id: string) {
 
 export async function getResumeRef(id: string) {
   if (!isUuid(id)) return null;
+  const scope = await ownRecordsScope();
   const conn = await db();
   const [row] = await conn.query<{ resume_path: string | null; resume_name: string | null; resume_type: string | null; full_name: string; number: string }>(
-    `SELECT a.resume_path, a.resume_name, a.resume_type, c.full_name, a.number FROM applications a JOIN candidates c ON c.id = a.candidate_id WHERE a.id = $1`,
-    [id],
+    `SELECT a.resume_path, a.resume_name, a.resume_type, c.full_name, a.number FROM applications a JOIN candidates c ON c.id = a.candidate_id WHERE a.id = $1${scope ? ` AND ${applicationVisibleSql("a", 2)}` : ""}`,
+    scope ? [id, scope] : [id],
   );
   return row?.resume_path ? row : null;
 }
@@ -421,6 +425,8 @@ export async function listTalent(f: TalentFilters, { page = 1, pageSize = 25 }: 
   if (f.experience) add((n) => `c.experience = $${n}`, f.experience);
   if (f.employmentType) add((n) => `c.employment_type = $${n}`, f.employmentType);
   if (f.location?.trim()) add((n) => `(c.location ILIKE $${n} OR c.preferred_location ILIKE $${n})`, `%${f.location.trim().slice(0, 80)}%`);
+  const scope = await ownRecordsScope();
+  if (scope) add((n) => candidateVisibleSql("c", n), scope);
   const sql = where.length ? `WHERE ${where.join(" AND ")}` : "";
   const offset = (Math.max(1, page) - 1) * pageSize;
   const rows = await conn.query<TalentRow>(
@@ -470,7 +476,7 @@ const PIPELINE_LIMIT = 600;
 /** Cards for the board, newest movement first within each stage. */
 export async function listPipeline(f: ApplicationFilters) {
   const conn = await db();
-  const { sql, params } = whereClause(f);
+  const { sql, params } = whereClause(f, await ownRecordsScope());
   const rows = await conn.query<PipelineCard>(
     `SELECT a.id, a.number, a.status, a.position, a.stage_changed_at, a.submitted_at, c.id AS candidate_id, c.full_name, c.priority,
             o.title AS opening_title, a.assigned_to, ru.name AS assigned_name, (a.resume_path IS NOT NULL) AS has_resume
@@ -489,7 +495,7 @@ const FUNNEL_ARRAY = `ARRAY[${FUNNEL_STAGES.map((x) => `'${x}'`).join(",")}]::te
  */
 export async function pipelineConversion(f: ApplicationFilters) {
   const conn = await db();
-  const { sql, params } = whereClause(f);
+  const { sql, params } = whereClause(f, await ownRecordsScope());
   const [row] = await conn.query<Record<string, number>>(
     `WITH reached AS (
        SELECT a.status, GREATEST(

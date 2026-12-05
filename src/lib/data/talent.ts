@@ -1,6 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { db } from "@/lib/db/client";
+import { canSeeCandidate, visibleCandidateIds } from "@/lib/auth/scope";
 import { normaliseEmail } from "@/lib/auth/session";
 
 const isUuid = (v?: string | null) => !!v && /^[0-9a-f-]{36}$/i.test(v);
@@ -64,7 +65,8 @@ export async function getCandidateFileRef(id: string) {
     `SELECT file_path, file_name, file_type, candidate_id FROM candidate_files WHERE id = $1`,
     [id],
   );
-  return row ?? null;
+  if (!row || !(await canSeeCandidate(row.candidate_id))) return null;
+  return row;
 }
 
 /** Removes the record and returns the stored path, so the caller can delete the file. */
@@ -72,7 +74,7 @@ export async function deleteCandidateFile(id: string, userId: string) {
   if (!isUuid(id)) return null;
   const conn = await db();
   const [row] = await conn.query<{ file_path: string; file_name: string; candidate_id: string }>(`SELECT file_path, file_name, candidate_id FROM candidate_files WHERE id = $1`, [id]);
-  if (!row) return null;
+  if (!row || !(await canSeeCandidate(row.candidate_id))) return null;
   await conn.tx([
     { text: `DELETE FROM candidate_files WHERE id = $1`, params: [id] },
     {
@@ -208,7 +210,7 @@ export async function deletePool(id: string) {
 
 /** Adds candidates to a pool; those already in it are skipped. Returns how many were added. */
 export async function addToPool(poolId: string, candidateIds: string[], userId: string) {
-  const ids = [...new Set(candidateIds.filter(isUuid))].slice(0, 2000);
+  const ids = await visibleCandidateIds([...new Set(candidateIds.filter(isUuid))].slice(0, 2000));
   if (!isUuid(poolId) || !ids.length) return 0;
   const conn = await db();
   const [pool] = await conn.query<{ name: string }>(`SELECT name FROM talent_pools WHERE id = $1`, [poolId]);
@@ -233,6 +235,7 @@ export async function addToPool(poolId: string, candidateIds: string[], userId: 
 
 export async function removeFromPool(poolId: string, candidateId: string, userId: string) {
   if (!isUuid(poolId) || !isUuid(candidateId)) return false;
+  if (!(await canSeeCandidate(candidateId))) return false;
   const conn = await db();
   const [pool] = await conn.query<{ name: string }>(`SELECT name FROM talent_pools WHERE id = $1`, [poolId]);
   if (!pool) return false;

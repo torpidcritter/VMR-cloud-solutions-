@@ -57,6 +57,18 @@ export function SettingsForm({ settings }: { settings: Settings }) {
             </label>
           </section>
           <section className="card grid gap-3 p-5">
+            <h2 className="text-sm font-semibold">Recruiter access</h2>
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" name="recruitersOwnRecordsOnly" defaultChecked={settings.recruitersOwnRecordsOnly} className="mt-0.5 size-4" />
+              <span>
+                Recruiters see only their own candidates and applications
+                <span className="block text-xs text-muted">
+                  Their own means assigned to them, on an opening they recruit for, or not yet assigned to anyone (new CV uploads and general Careers applications), so new arrivals can still be picked up. Super Admins, Sales and Viewers are not affected.
+                </span>
+              </span>
+            </label>
+          </section>
+          <section className="card grid gap-3 p-5">
             <h2 className="text-sm font-semibold">Audit log</h2>
             <div className="max-w-xs">
               <label htmlFor="auditRetentionDays" className="a-label">
