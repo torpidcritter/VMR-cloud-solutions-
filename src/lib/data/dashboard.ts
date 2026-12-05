@@ -1,10 +1,12 @@
 import "server-only";
 import { db } from "@/lib/db/client";
+import { applicationVisibleSql, ownRecordsScope } from "@/lib/auth/scope";
 import { ACTIVE_SHORTLIST } from "./constants";
 
 /** Every dashboard figure is counted from live records. */
 export async function dashboardStats() {
   const conn = await db();
+  const scope = await ownRecordsScope();
   const [apps] = await conn.query<Record<string, number>>(
     `SELECT count(*)::int AS total,
             count(*) FILTER (WHERE status = 'new')::int AS new,
@@ -44,7 +46,8 @@ export async function dashboardStats() {
   );
   const recent = await conn.query<{ id: string; number: string; full_name: string; position: string; status: string; submitted_at: string; source: string }>(
     `SELECT a.id, a.number, c.full_name, a.position, a.status, a.submitted_at, a.source
-       FROM applications a JOIN candidates c ON c.id = a.candidate_id ORDER BY a.submitted_at DESC LIMIT 6`,
+       FROM applications a JOIN candidates c ON c.id = a.candidate_id ${scope ? `WHERE ${applicationVisibleSql("a", 1)}` : ""} ORDER BY a.submitted_at DESC LIMIT 6`,
+    scope ? [scope] : [],
   );
   const num = (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, Number(v)])) as Record<string, number>;
   return {

@@ -19,6 +19,7 @@ export async function saveSettingsAction(_: ActionState, form: FormData): Promis
     showCareerAreasFallback: form.get("showCareerAreasFallback") === "on",
     auditRetentionDays: Number(form.get("auditRetentionDays")),
     requireMfaForSuperAdmins: form.get("requireMfaForSuperAdmins") === "on",
+    recruitersOwnRecordsOnly: form.get("recruitersOwnRecordsOnly") === "on",
   };
   const errors: Record<string, string> = {};
   if (!EMAILS.test(value.applicationsEmail)) errors.applicationsEmail = "Enter one or more email addresses, separated by commas.";

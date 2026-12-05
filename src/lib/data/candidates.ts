@@ -1,6 +1,7 @@
 import "server-only";
 import { pgTermRegex, termPattern } from "@/lib/matching";
 import { db, type Statement } from "@/lib/db/client";
+import { canSeeCandidate, candidateVisibleSql, ownRecordsScope, visibleCandidateIds } from "@/lib/auth/scope";
 import { APPLICATION_STATUSES, AVAILABILITY_OPTIONS, CANDIDATE_PRIORITIES, type ApplicationStatus, type CandidatePriority } from "./constants";
 import { isIsoDate } from "@/lib/dates";
 
@@ -80,6 +81,7 @@ export type DuplicateCandidate = { id: string; full_name: string; email: string;
 
 export async function getCandidate(id: string) {
   if (!isUuid(id)) return null;
+  if (!(await canSeeCandidate(id))) return null;
   const conn = await db();
   const [c] = await conn.query<Candidate>(`SELECT ${COLS} FROM candidates c LEFT JOIN admin_users ow ON ow.id = c.owner_id WHERE c.id = $1`, [id]);
   if (!c) return null;
@@ -100,7 +102,8 @@ export async function getCandidate(id: string) {
     ),
     findDuplicates(c),
   ]);
-  return { ...c, applications, timeline, duplicates };
+  const shown = new Set(await visibleCandidateIds(duplicates.map((d) => d.id)));
+  return { ...c, applications, timeline, duplicates: duplicates.filter((d) => shown.has(d.id)) };
 }
 
 const digits = (v: string) => v.replace(/\D/g, "").slice(-10);
@@ -217,6 +220,7 @@ export type UpdateResult = { changed: string[]; conflict?: undefined } | { confl
  * the caller is told who changed it, instead of the last save silently winning.
  */
 export async function updateCandidate(id: string, input: CandidateInput, userId: string, { expectedVersion }: { expectedVersion?: number | null } = {}): Promise<UpdateResult | null> {
+  if (!(await canSeeCandidate(id))) return null;
   const conn = await db();
   const [before] = await conn.query<Candidate>(`SELECT ${COLS} FROM candidates c LEFT JOIN admin_users ow ON ow.id = c.owner_id WHERE c.id = $1`, [id]);
   if (!before) return null;
@@ -287,6 +291,7 @@ export async function setCandidateFields(
   userId: string,
 ) {
   if (!isUuid(id)) return false;
+  if (!(await canSeeCandidate(id))) return false;
   const conn = await db();
   const [before] = await conn.query<Candidate>(`SELECT ${COLS} FROM candidates c LEFT JOIN admin_users ow ON ow.id = c.owner_id WHERE c.id = $1`, [id]);
   if (!before) return false;
@@ -326,6 +331,7 @@ export async function setCandidateFields(
 }
 
 export async function addCandidateNote(id: string, body: string, userId: string, applicationId?: string | null) {
+  if (!(await canSeeCandidate(id))) return;
   const conn = await db();
   await conn.query(
     `INSERT INTO application_events (candidate_id, application_id, user_id, kind, body)
@@ -471,9 +477,18 @@ const SORTS: Record<string, string> = {
   priority: "array_position(ARRAY['urgent','high','normal','low'], c.priority), c.updated_at DESC",
 };
 
+/** The filters' WHERE clause, limited to what the signed-in user may see. */
+async function scopedCandidateWhere(f: CandidateFilters) {
+  const { sql, params } = candidateWhere(f);
+  const scope = await ownRecordsScope();
+  if (!scope) return { sql, params };
+  const clause = candidateVisibleSql("c", params.length + 1);
+  return { sql: sql ? `${sql} AND ${clause}` : `WHERE ${clause}`, params: [...params, scope] };
+}
+
 export async function listCandidates(f: CandidateFilters, { page = 1, pageSize = 25, sort = "updated" }: { page?: number; pageSize?: number; sort?: string } = {}) {
   const conn = await db();
-  const { sql, params } = candidateWhere(f);
+  const { sql, params } = await scopedCandidateWhere(f);
   const offset = (Math.max(1, page) - 1) * pageSize;
   const rows = await conn.query<CandidateRow>(
     `SELECT ${COLS},
@@ -493,7 +508,7 @@ export async function listCandidates(f: CandidateFilters, { page = 1, pageSize =
 /** Ids of every candidate matching the filters (for "select all matching" bulk actions), capped. */
 export async function candidateIds(f: CandidateFilters, cap = 2000) {
   const conn = await db();
-  const { sql, params } = candidateWhere(f);
+  const { sql, params } = await scopedCandidateWhere(f);
   return (await conn.query<{ id: string }>(`SELECT c.id FROM candidates c ${sql} ORDER BY c.updated_at DESC LIMIT ${cap}`, params)).map((r) => r.id);
 }
 
@@ -530,6 +545,7 @@ export async function dueFollowUps(ownerId?: string, limit = 20) {
  */
 export async function exportCandidateData(id: string) {
   if (!isUuid(id)) return null;
+  if (!(await canSeeCandidate(id))) return null;
   const conn = await db();
   const [profile] = await conn.query<Record<string, unknown>>(
     `SELECT c.email, c.full_name, c.phone, c.location, c.preferred_location, c.specialisation, c.experience, c.employment_type, c.tags, c.skills,

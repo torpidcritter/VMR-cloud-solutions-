@@ -17,6 +17,11 @@ export type Settings = {
   auditRetentionDays: number;
   /** Super Admins must use two-step sign-in (an authenticator app) before they can use the panel. */
   requireMfaForSuperAdmins: boolean;
+  /**
+   * Recruiters see only the candidates and applications that are theirs: assigned to them,
+   * on an opening they recruit for, or not yet claimed by anyone (M-13). Super Admins always see all.
+   */
+  recruitersOwnRecordsOnly: boolean;
 };
 
 export function defaultSettings(): Settings {
@@ -28,6 +33,7 @@ export function defaultSettings(): Settings {
     showCareerAreasFallback: true,
     auditRetentionDays: 730,
     requireMfaForSuperAdmins: false,
+    recruitersOwnRecordsOnly: false,
   };
 }
 
