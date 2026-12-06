@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getSiteRoles } from "@/lib/data/site-roles";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth/session";
 import { recruiterOptions } from "@/lib/data/applications";
@@ -13,11 +14,12 @@ export default async function NewOpeningPage({ searchParams }: { searchParams: P
   const me = await requireAdmin("openings.edit");
   const sp = await searchParams;
   const showClient = can(me.role, "openings.viewClient");
-  const [recruiters, names, req] = await Promise.all([
+  const [recruiters, names, req, roles] = await Promise.all([
     recruiterOptions(),
     showClient ? clientNames() : Promise.resolve([]),
     // A client requirement to turn into an opening (from the client page).
     showClient && typeof sp.requirement === "string" ? getRequirement(sp.requirement) : Promise.resolve(null),
+    getSiteRoles(),
   ]);
   const fromReq = req && !req.opening_id ? req : null;
   return (
@@ -54,6 +56,7 @@ export default async function NewOpeningPage({ searchParams }: { searchParams: P
         }}
         recruiterChoices={recruiters}
         clientNames={names}
+        moduleNames={roles.groups.flatMap((g) => g.roles.map((r) => r.code))}
         requirementId={fromReq?.id}
       />
     </div>

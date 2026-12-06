@@ -34,13 +34,13 @@ The public site is statically generated for speed; only the three form endpoints
 
 | Page | Path | Content source |
 | --- | --- | --- |
-| Home | `/` | Hero with rotating 3D technology globe, recruitment paths, client logo strip |
+| Home | `/` | Hero with rotating 3D globe labelled with the roles ticked for it in **Website roles**, recruitment paths, client logo strip |
 | About Us | `/about` | `src/content/company.ts` (values, timeline, offices) |
 | Services | `/services`, `/services/[slug]` | SAP recruitment (`recruitment.ts`) plus 8 technology service pages generated from `services.ts`: SAP consulting, Java, Python, digital transformation, cloud, IT staffing, digital engineering, application support |
-| SAP Expertise | `/sap-expertise` | SAP modules and areas from `recruitment.ts` |
+| SAP Expertise | `/sap-expertise` | SAP areas and their groups, edited in **Website roles** (built-in list in `recruitment.ts`) |
 | Our Clients | `/clients` | Logo grid from `clients.ts` |
 | Technology Expertise, Industries | `/technology`, `/industries` | `company.ts` |
-| Careers | `/careers`, `/careers/[slug]` | Live job openings published from the admin panel; a fixed list of career areas when none are published (switchable in Settings) |
+| Careers | `/careers`, `/careers/[slug]` | Live job openings published from the admin panel; the career areas from **Website roles** when none are published (switchable in Settings) |
 | Upload Your CV | `/upload-cv` | CV form for the talent bank |
 | Contact | `/contact` | Contact form, offices, Head of SAP Practice, HR team |
 | Legal | `/privacy-policy`, `/terms`, `/cookie-policy` | Static text |
@@ -122,7 +122,7 @@ Permissions per role are defined in `src/lib/auth/permissions.ts`.
 | Overview | Dashboard, My work, Analytics |
 | Recruitment | Pipeline, Applications, Interviews, Tasks |
 | People | Candidates, Talent pools |
-| Business | Clients, Job Openings, Enquiries |
+| Business | Clients, Job Openings, Website roles, Enquiries |
 | Admin | Users, Activity, Settings (with Email templates) |
 
 The bell opens **Notifications**; the account menu leads to **Security** (two-step sign-in, recovery codes, your own sign-ins) and **Change password**. On phones the menu opens as a drawer. The panel has light and dark themes.
@@ -229,6 +229,10 @@ Any date range, every table exportable as CSV: conversion by stage, time to hire
 - **Users**: invite with a role, change roles, deactivate, reset passwords and two-step sign-in. Deactivating or changing a role ends the user's sessions at once.
 - **Settings**: where application and enquiry emails go, whether each is emailed, the Careers fallback list, log retention (90 days to 10 years, default 730), and whether Super Admins must use two-step sign-in. An amber notice shows while emails wait to be retried.
 - **Activity**: the audit log (see section 5).
+
+### Website roles (Super Admin)
+
+Business, **Website roles** edits the roles the public site shows, without a code change. **SAP areas** are kept in groups (name, short description, icon); each area has a short name such as FI/CO and a line on what it covers. They fill the SAP Expertise and Services grids and the "main SAP specialisation" list on Upload CV (as "SAP FI/CO"), and are suggested in a job opening's SAP module field. **Roles candidates can apply for** fill the "Position applied for" list on Careers (Software Development Internship and Other are always added) and the career areas shown when no job is published. Tick **Sphere** on any of them to put it on the homepage globe; a live preview shows the result, with up to 40 labels (24 or fewer reads best). Rows can be added, reordered and removed; problems are marked before anything is saved, and saving updates the site at once and is recorded in Activity. **Built-in list** fills the editor with the original roles (saved only when you press Save). Stored in the `settings` table under the key `roles`; checks in `src/lib/site-roles.ts`.
 
 ## 5. Security, privacy and audit
 

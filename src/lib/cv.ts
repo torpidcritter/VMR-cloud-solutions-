@@ -2,7 +2,7 @@
  * CV submission rules, shared by the browser (instant feedback) and the
  * /api/cv route (authoritative validation).
  */
-import { sapSpecialisations } from "@/content/recruitment";
+import { defaultSiteRoles, specialisationChoices } from "@/lib/site-roles";
 
 /**
  * 4 MB. Vercel rejects request bodies above 4.5 MB, so anything larger
@@ -22,7 +22,8 @@ export const CV_MIME: Record<CvExtension, string> = {
 
 export const CV_ACCEPT = [".pdf", ".doc", ".docx", ...Object.values(CV_MIME)].join(",");
 
-export const specialisationOptions = sapSpecialisations;
+/** The built-in choices; the live ones come from the admin panel (Website roles). */
+export const specialisationOptions = specialisationChoices(defaultSiteRoles());
 
 export const cvExperienceOptions = ["Less than 2 years", "2–5 years", "5–8 years", "8–12 years", "12–15 years", "15+ years"];
 
@@ -74,7 +75,7 @@ export function validateCvFile(file?: FileLike | null): string | undefined {
   return undefined;
 }
 
-export function validateCv(input: Record<string, unknown>, file?: FileLike | null) {
+export function validateCv(input: Record<string, unknown>, file?: FileLike | null, opts: { specialisations?: readonly string[] } = {}) {
   const data: CvFields = {
     fullName: str(input.fullName),
     email: str(input.email).toLowerCase(),
@@ -103,7 +104,7 @@ export function validateCv(input: Record<string, unknown>, file?: FileLike | nul
   if (data.preferredLocation.length < 2) errors.preferredLocation = "Please enter your preferred work location.";
   else if (data.preferredLocation.length > 100) errors.preferredLocation = "Preferred location is too long (maximum 100 characters).";
 
-  if (!specialisationOptions.includes(data.specialisation)) errors.specialisation = "Please choose your main SAP specialisation.";
+  if (!(opts.specialisations ?? specialisationOptions).includes(data.specialisation)) errors.specialisation = "Please choose your main SAP specialisation.";
   if (!cvExperienceOptions.includes(data.experience)) errors.experience = "Please choose your total years of experience.";
   if (!(employmentTypeOptions as readonly string[]).includes(data.employmentType)) errors.employmentType = "Please choose contract, permanent or both.";
 

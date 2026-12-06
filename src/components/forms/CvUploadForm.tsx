@@ -9,7 +9,6 @@ import {
   CV_MAX_LABEL,
   cvExperienceOptions,
   employmentTypeOptions,
-  specialisationOptions,
   validateCv,
   validateCvFile,
   type CvErrors,
@@ -42,7 +41,8 @@ function send(fd: FormData, onProgress: (pct: number) => void) {
   });
 }
 
-export function CvUploadForm() {
+/** `specialisations` is the current list from the admin panel (Website roles). */
+export function CvUploadForm({ specialisations }: { specialisations: readonly string[] }) {
   const [status, setStatus] = useState<Status>("idle");
   const [errors, setErrors] = useState<CvErrors>({});
   const [serverError, setServerError] = useState("");
@@ -98,7 +98,7 @@ export function CvUploadForm() {
     const form = e.currentTarget;
     const fd = new FormData(form);
     const values = Object.fromEntries(Array.from(fd.entries()).filter(([, v]) => typeof v === "string"));
-    const { errors: errs } = validateCv(values, file);
+    const { errors: errs } = validateCv(values, file, { specialisations });
     setErrors(errs);
     setServerError("");
     if (Object.keys(errs).length) {
@@ -195,7 +195,7 @@ export function CvUploadForm() {
             <option value="" disabled>
               Select your main area
             </option>
-            {specialisationOptions.map((o) => (
+            {specialisations.map((o) => (
               <option key={o}>{o}</option>
             ))}
           </select>

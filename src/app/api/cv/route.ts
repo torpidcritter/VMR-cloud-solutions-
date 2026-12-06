@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { getSiteRoles } from "@/lib/data/site-roles";
+import { specialisationChoices } from "@/lib/site-roles";
 import { CONSENT_VERSION, CV_MAX_BYTES, CV_MIME, fileExtension, validateCv } from "@/lib/cv";
 import { deleteStoredFile, deleteSubmissionRecord, isStorageConfigured, storeCv } from "@/lib/cv-storage";
 import { inspectCvFile } from "@/lib/file-check";
@@ -52,7 +54,7 @@ export async function POST(req: Request) {
 
   const upload = form.get("cv");
   const file = upload instanceof File ? upload : null;
-  const { data, errors } = validateCv(fields, file);
+  const { data, errors } = validateCv(fields, file, { specialisations: specialisationChoices(await getSiteRoles()) });
   if (Object.keys(errors).length) return json({ ok: false, errors }, 422);
 
   const ext = fileExtension(file!.name)!;

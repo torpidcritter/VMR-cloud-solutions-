@@ -34,7 +34,7 @@ done
 curl -fs "$E2E_BASE_URL/api/health" > /dev/null || { echo "server did not start"; tail -20 "$E2E_SERVER_LOG"; exit 1; }
 
 # Order matters: run.js creates the first admin and the base data the others use.
-SCRIPTS="${E2E_SCRIPTS:-run phase2 phase3 phase4 phase5 phase6 h1 h2 load}"
+SCRIPTS="${E2E_SCRIPTS:-run phase2 phase3 phase4 phase5 phase6 h1 h2 load roles}"
 failed=0
 for s in $SCRIPTS; do
   echo "== $s"

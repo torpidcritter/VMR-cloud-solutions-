@@ -4,7 +4,12 @@ import { CvUploadForm } from "@/components/forms/CvUploadForm";
 import { PageHero } from "@/components/sections/shared";
 import { Section } from "@/components/ui/Section";
 import { site } from "@/content/site";
+import { getSiteRoles } from "@/lib/data/site-roles";
+import { specialisationChoices } from "@/lib/site-roles";
 import { pageMetadata } from "@/lib/seo";
+
+// The specialisations are edited in the admin panel (Website roles); saving refreshes this page straight away.
+export const revalidate = 300;
 
 export const metadata = pageMetadata({
   title: "Upload Your CV",
@@ -19,7 +24,8 @@ const steps = [
   { icon: Mail, title: "We get in touch", text: "When a role matches, we contact you to discuss it before anything is shared with an employer." },
 ];
 
-export default function UploadCvPage() {
+export default async function UploadCvPage() {
+  const specialisations = specialisationChoices(await getSiteRoles());
   return (
     <>
       <PageHero
@@ -44,7 +50,7 @@ export default function UploadCvPage() {
                 All fields are required. It takes about two minutes.
               </p>
               <div className="mt-8">
-                <CvUploadForm />
+                <CvUploadForm specialisations={specialisations} />
               </div>
             </div>
           </div>
