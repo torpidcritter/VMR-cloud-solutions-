@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "@/lib/db/client";
+import { candidateVisibleSql, ownRecordsScope } from "@/lib/auth/scope";
 import { openingTerms, pgTermRegex, scoreMatch, termsIn, type Match, type MatchCandidate, type MatchOpening } from "@/lib/matching";
 import { getOpening } from "./openings";
 
@@ -27,6 +28,7 @@ export async function matchCandidatesForOpening(openingId: string, limit = 20) {
   if (!terms.length) return { opening: o, terms, matches: [] as CandidateMatch[], applied: 0, considered: 0 };
   const conn = await db();
   const regex = terms.map(pgTermRegex);
+  const scope = await ownRecordsScope();
   const rows = await conn.query<MatchCandidate & { id: string; full_name: string; priority: string; last_contacted_at: string | null; resume_terms: string[]; applied: boolean }>(
     `SELECT ${CAND},
             ARRAY(SELECT t.term FROM unnest($1::text[], $2::text[]) AS t(term, rx)
@@ -34,11 +36,12 @@ export async function matchCandidatesForOpening(openingId: string, limit = 20) {
                       OR EXISTS (SELECT 1 FROM applications a WHERE a.candidate_id = c.id AND a.resume_text ~* t.rx)) AS resume_terms,
             EXISTS (SELECT 1 FROM applications a WHERE a.candidate_id = c.id AND a.opening_id = $3) AS applied
        FROM candidates c
-      WHERE EXISTS (SELECT 1 FROM unnest(c.skills || ARRAY[c.specialisation, c.current_title]) s, unnest($2::text[]) rx WHERE s ~* rx)
+      WHERE (EXISTS (SELECT 1 FROM unnest(c.skills || ARRAY[c.specialisation, c.current_title]) s, unnest($2::text[]) rx WHERE s ~* rx)
          OR EXISTS (SELECT 1 FROM candidate_files f, unnest($2::text[]) rx WHERE f.candidate_id = c.id AND f.text_content ~* rx)
-         OR EXISTS (SELECT 1 FROM applications a, unnest($2::text[]) rx WHERE a.candidate_id = c.id AND a.resume_text ~* rx)
+         OR EXISTS (SELECT 1 FROM applications a, unnest($2::text[]) rx WHERE a.candidate_id = c.id AND a.resume_text ~* rx))
+        ${scope ? `AND ${candidateVisibleSql("c", 4)}` : ""}
       ORDER BY c.updated_at DESC LIMIT 500`,
-    [terms, regex, o.id],
+    scope ? [terms, regex, o.id, scope] : [terms, regex, o.id],
   );
   const applied = rows.filter((r) => r.applied).length;
   const matches = rows

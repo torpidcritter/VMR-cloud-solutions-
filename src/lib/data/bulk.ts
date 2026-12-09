@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "@/lib/db/client";
+import { visibleApplicationIds } from "@/lib/auth/scope";
 import { APPLICATION_STATUSES, canMoveApplication, type ApplicationStatus } from "./constants";
 import { exportApplications, type ApplicationFilters } from "./applications";
 import { isIsoDate } from "@/lib/dates";
@@ -25,7 +26,7 @@ export async function applicationIdsMatching(f: ApplicationFilters, cap = BULK_L
  * Returns how many moved.
  */
 export async function bulkSetStatus(ids: string[], status: ApplicationStatus, userId: string, { superAdmin = false }: { superAdmin?: boolean } = {}) {
-  const list = clean(ids);
+  const list = await visibleApplicationIds(clean(ids));
   if (!list.length || !APPLICATION_STATUSES.includes(status)) return 0;
   const from = APPLICATION_STATUSES.filter((f) => canMoveApplication(f, status, superAdmin));
   if (!from.length) return 0;
@@ -49,7 +50,7 @@ export async function bulkSetStatus(ids: string[], status: ApplicationStatus, us
 
 /** Assigns (or, with null, unassigns) applications. Only active Super Admins and Recruiters can be given them. */
 export async function bulkAssign(ids: string[], assignee: string | null, userId: string) {
-  const list = clean(ids);
+  const list = await visibleApplicationIds(clean(ids));
   if (!list.length || (assignee !== null && !isUuid(assignee))) return 0;
   const conn = await db();
   if (assignee) {
@@ -73,7 +74,7 @@ export async function bulkAssign(ids: string[], assignee: string | null, userId:
 
 /** Adds a tag to the candidates behind these applications (each candidate once; at most 20 tags each). */
 export async function bulkTagCandidates(ids: string[], tag: string, userId: string) {
-  const list = clean(ids);
+  const list = await visibleApplicationIds(clean(ids));
   const t = tag.trim().slice(0, 40);
   if (!list.length || !t) return 0;
   const conn = await db();
@@ -98,7 +99,7 @@ export async function bulkTagCandidates(ids: string[], tag: string, userId: stri
 
 /** Sets (or clears, with null) the follow-up date on the candidates behind these applications. */
 export async function bulkFollowUp(ids: string[], date: string | null, userId: string) {
-  const list = clean(ids);
+  const list = await visibleApplicationIds(clean(ids));
   if (!list.length || (date !== null && !isIsoDate(date))) return 0;
   const conn = await db();
   const [row] = await conn.query<{ n: number }>(
@@ -120,7 +121,7 @@ export async function bulkFollowUp(ids: string[], date: string | null, userId: s
 
 /** Stored resumes for a set of applications, for the ZIP download. */
 export async function resumeRefs(ids: string[]) {
-  const list = clean(ids);
+  const list = await visibleApplicationIds(clean(ids));
   if (!list.length) return [];
   const conn = await db();
   return conn.query<{ id: string; number: string; full_name: string; resume_path: string }>(

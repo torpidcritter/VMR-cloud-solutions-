@@ -115,6 +115,8 @@ Every page, action and download checks the user's role on the server; the interf
 
 Permissions per role are defined in `src/lib/auth/permissions.ts`.
 
+**Recruiters' own records only** (Settings, Recruiter access; off by default). When on, a recruiter sees an application only if it is assigned to them, on an opening they recruit for, or not yet claimed by anyone (no recruiter and no opening, such as new CV uploads and general Careers applications). They see a candidate they own or one with such an application, and interviews they sit on. Lists, search, profiles, resume downloads, exports, bulk actions, matching and the dashboard's recent list all follow it, because the check is in the data layer (`src/lib/auth/scope.ts`). Dashboard and analytics totals stay team-wide; task titles linked to a hidden candidate still show the name. Super Admins, Sales and Viewers are not affected.
+
 ### Navigation
 
 | Group | Pages |
@@ -227,7 +229,7 @@ Any date range, every table exportable as CSV: conversion by stage, time to hire
 ### Users, Settings and Activity (Super Admin)
 
 - **Users**: invite with a role, change roles, deactivate, reset passwords and two-step sign-in. Deactivating or changing a role ends the user's sessions at once.
-- **Settings**: where application and enquiry emails go, whether each is emailed, the Careers fallback list, log retention (90 days to 10 years, default 730), and whether Super Admins must use two-step sign-in. An amber notice shows while emails wait to be retried.
+- **Settings**: where application and enquiry emails go, whether each is emailed, the Careers fallback list, log retention (90 days to 10 years, default 730), whether Super Admins must use two-step sign-in, and whether recruiters see only their own records. An amber notice shows while emails wait to be retried.
 - **Activity**: the audit log (see section 5).
 
 ### Website roles (Super Admin)

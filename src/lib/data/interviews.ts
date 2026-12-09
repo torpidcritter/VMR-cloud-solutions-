@@ -1,6 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { db, type Statement } from "@/lib/db/client";
+import { applicationVisibleSql, ownRecordsScope } from "@/lib/auth/scope";
 import { isIsoDate } from "@/lib/dates";
 import {
   INTERVIEW_MODES,
@@ -112,10 +113,16 @@ const SELECT = `SELECT i.id, i.application_id, a.number AS application_number, a
   LEFT JOIN job_openings o ON o.id = a.opening_id
   LEFT JOIN admin_users cb ON cb.id = i.created_by`;
 
+/** A recruiter limited to their own records still sees interviews they sit on. */
+function interviewVisibleSql(n: number) {
+  return `(${applicationVisibleSql("a", n)} OR EXISTS (SELECT 1 FROM interview_panel sp WHERE sp.interview_id = i.id AND sp.user_id = $${n}))`;
+}
+
 export async function getInterview(id: string) {
   if (!isUuid(id)) return null;
+  const scope = await ownRecordsScope();
   const conn = await db();
-  const [row] = await conn.query<Interview>(`${SELECT} WHERE i.id = $1`, [id]);
+  const [row] = await conn.query<Interview>(`${SELECT} WHERE i.id = $1${scope ? ` AND ${interviewVisibleSql(2)}` : ""}`, scope ? [id, scope] : [id]);
   if (!row) return null;
   const feedback = await conn.query<Feedback>(
     `SELECT f.id, f.user_id, u.name AS user_name, f.rating, f.recommendation, f.notes, f.updated_at
@@ -148,6 +155,8 @@ export async function listInterviews(f: InterviewFilters, limit = 500) {
   if (f.status) add((n) => `i.status = $${n}`, f.status);
   if (isUuid(f.applicationId)) add((n) => `i.application_id = $${n}`, f.applicationId);
   if (isUuid(f.candidateId)) add((n) => `a.candidate_id = $${n}`, f.candidateId);
+  const scope = await ownRecordsScope();
+  if (scope) add((n) => interviewVisibleSql(n), scope);
   const conn = await db();
   return conn.query<Interview>(`${SELECT} ${where.length ? `WHERE ${where.join(" AND ")}` : ""} ORDER BY i.scheduled_at LIMIT ${limit}`, params);
 }
