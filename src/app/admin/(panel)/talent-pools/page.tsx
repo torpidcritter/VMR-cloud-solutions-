@@ -13,7 +13,7 @@ export default async function TalentPoolsPage({ searchParams }: { searchParams: 
   const me = await requireAdmin("applications.view");
   const sp = await searchParams;
   const pools = await listPools();
-  const manage = can(me.role, "talent.manage");
+  const manage = can(me, "talent.manage");
   return (
     <>
       <PageHeader title="Talent pools" description="Named shortlists of candidates to come back to, such as S/4HANA FICO in Bengaluru or ABAP contractors free in January." />

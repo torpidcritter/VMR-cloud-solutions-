@@ -2,11 +2,12 @@
 
 import { resetUserMfaAction } from "../../../actions/security";
 import { ActionForm, FieldError, SubmitButton } from "@/components/admin/forms";
-import { ROLE_LABELS, ROLES } from "@/lib/auth/permissions";
+import { RoleField } from "@/components/admin/RoleField";
+import type { RoleChoice } from "@/lib/team-roles";
 import { resetPasswordAction, updateUserAction } from "../../../actions/users";
 import { setTargetAction } from "../../../actions/interviews";
 
-export function UserForm({ user, self }: { user: { id: string; name: string; role: string; active: boolean }; self: boolean }) {
+export function UserForm({ user, self, choices }: { user: { id: string; name: string; roleName: string; active: boolean }; self: boolean; choices: RoleChoice[] }) {
   return (
     <ActionForm action={updateUserAction} className="grid gap-4 sm:grid-cols-2">
       {(state) => (
@@ -19,19 +20,7 @@ export function UserForm({ user, self }: { user: { id: string; name: string; rol
             <input id="name" name="name" defaultValue={user.name} aria-invalid={!!state.errors?.name} className="a-field" />
             <FieldError error={state.errors?.name} />
           </div>
-          <div>
-            <label htmlFor="role" className="a-label">
-              Role
-            </label>
-            <select id="role" name="role" defaultValue={user.role} className="a-field">
-              {ROLES.map((r) => (
-                <option key={r} value={r}>
-                  {ROLE_LABELS[r]}
-                </option>
-              ))}
-            </select>
-            <FieldError error={state.errors?.role} />
-          </div>
+          <RoleField choices={choices} defaultValue={user.roleName} errors={state.errors} />
           <label className="flex items-center gap-2 text-sm sm:col-span-2">
             <input type="checkbox" name="active" defaultChecked={user.active} className="size-4 accent-[var(--color-btn)]" />
             Active (can sign in){self && <span className="text-muted"> · this is your own account</span>}

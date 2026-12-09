@@ -101,7 +101,7 @@ export async function feedbackAction(_: ActionState, form: FormData): Promise<Ac
   const id = s(form.get("id"), 40);
   const i = await getInterview(id);
   if (!i) return { error: "This interview no longer exists." };
-  if (!i.panel.some((p) => p.id === me.id) && !can(me.role, "interviews.manage")) return { error: "Only the interview panel can leave feedback." };
+  if (!i.panel.some((p) => p.id === me.id) && !can(me, "interviews.manage")) return { error: "Only the interview panel can leave feedback." };
   if (i.status === "cancelled") return { error: "This interview was cancelled." };
   const { data, errors } = parseFeedback(fields(form));
   if (Object.keys(errors).length) return { errors, error: "Please fix the highlighted fields." };

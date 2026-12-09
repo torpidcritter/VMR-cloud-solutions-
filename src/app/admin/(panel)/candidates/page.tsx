@@ -28,9 +28,9 @@ export default async function CandidatesPage({ searchParams }: { searchParams: P
   const sort = one(sp.sort) ?? "updated";
   const page = Math.max(1, Number(one(sp.page)) || 1);
   const [{ rows, total }, facets, recruiters, pools] = await Promise.all([listCandidates(f, { page, pageSize: PAGE_SIZE, sort }), candidateFacets(), recruiterOptions(), listPools()]);
-  const canPool = can(me.role, "talent.manage");
+  const canPool = can(me, "talent.manage");
   // Viewer and Sales see masked contact details (M-12).
-  const contact = can(me.role, "candidates.contact");
+  const contact = can(me, "candidates.contact");
   const filtered = Object.values(search).some(Boolean);
   const today = new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
   const current = { ...search, sort: sort === "updated" ? undefined : sort };
@@ -58,7 +58,7 @@ export default async function CandidatesPage({ searchParams }: { searchParams: P
         title="Candidates"
         description="The Talent Bank: one profile per person, built from every application and CV upload, with skills, resumes, pools and follow-ups."
         actions={
-          can(me.role, "candidates.edit") ? (
+          can(me, "candidates.edit") ? (
             <Link href="/admin/candidates/new" className="a-btn a-btn-primary">
               <UserPlus aria-hidden className="size-4" /> Add candidate
             </Link>

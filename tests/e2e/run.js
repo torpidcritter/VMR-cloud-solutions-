@@ -86,7 +86,7 @@ const log = (...a) => console.log(...a);
   await shot(p, '12-enquiry-detail');
 
   // Users
-  await p.goto(B + '/admin/users'); await p.fill('#name', 'View Only'); await p.fill('#email', 'viewer@example.test'); await p.selectOption('#role', 'viewer');
+  await p.goto(B + '/admin/users'); await p.fill('#name', 'View Only'); await p.fill('#email', 'viewer@example.test'); await p.fill('#role', 'Viewer');
   await p.click('button:has-text("Add user")'); await p.waitForSelector('[role=status]');
   const msg = await p.textContent('[role=status]'); const temp = msg.match(/temporary password (\S+)\./)[1]; ok('invite shows a temporary password', temp.length >= 12);
   await shot(p, '13-users');

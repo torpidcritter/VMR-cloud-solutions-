@@ -20,9 +20,9 @@ export default async function OpeningPage({ params, searchParams }: { params: Pr
   const sp = await searchParams;
   const o = await getOpening(id);
   if (!o) notFound();
-  const editable = can(me.role, "openings.edit");
-  const showClient = can(me.role, "openings.viewClient");
-  const showClientRecord = showClient && can(me.role, "clients.view");
+  const editable = can(me, "openings.edit");
+  const showClient = can(me, "openings.viewClient");
+  const showClientRecord = showClient && can(me, "clients.view");
   const [assigned, recruiters, names, client, roles] = await Promise.all([
     getOpeningRecruiters(o.id),
     recruiterOptions(),
@@ -67,7 +67,7 @@ export default async function OpeningPage({ params, searchParams }: { params: Pr
                 Client: {client.name}
               </Link>
             )}
-            {can(me.role, "applications.view") && (
+            {can(me, "applications.view") && (
               <Link href={`/admin/openings/${o.id}/matches`} className="a-btn">
                 Find candidates
               </Link>
@@ -94,7 +94,7 @@ export default async function OpeningPage({ params, searchParams }: { params: Pr
               Duplicate
             </SubmitButton>
           </form>
-          {can(me.role, "openings.delete") && (
+          {can(me, "openings.delete") && (
             <div className="ml-auto">
               <ConfirmButton action={deleteOpeningAction} hidden={{ id: o.id }} confirm={`Delete "${o.title}"? Applications already received are kept.`}>
                 Delete

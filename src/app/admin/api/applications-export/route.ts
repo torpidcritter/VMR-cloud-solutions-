@@ -25,7 +25,7 @@ async function signedIn() {
 export async function GET(req: Request) {
   const me = await signedIn();
   if (me instanceof NextResponse) return me;
-  const showClient = can(me.role, "openings.viewClient");
+  const showClient = can(me, "openings.viewClient");
   const sp = Object.fromEntries(new URL(req.url).searchParams);
   const { filters } = applicationFilters(sp, showClient, me.id);
   return csv(me, showClient, await exportApplications(filters));
@@ -36,7 +36,7 @@ export async function POST(req: Request) {
   if (!sameOrigin(req.headers)) return new NextResponse("Forbidden.", { status: 403 });
   const me = await signedIn();
   if (me instanceof NextResponse) return me;
-  const showClient = can(me.role, "openings.viewClient");
+  const showClient = can(me, "openings.viewClient");
   const ids = await bulkSelection(await req.formData(), showClient, me.id, BULK_LIMIT);
   if (!ids.length) return new NextResponse("Select at least one application.", { status: 400 });
   return csv(me, showClient, await exportApplications({ ids }));

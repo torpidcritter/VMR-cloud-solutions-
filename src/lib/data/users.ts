@@ -9,6 +9,9 @@ export type AdminUserRow = {
   email: string;
   name: string;
   role: Role;
+  /** Typed-in team role, if any; otherwise the built-in label applies. */
+  team_role_id: string | null;
+  role_name: string | null;
   active: boolean;
   must_change_password: boolean;
   locked_until: string | null;
@@ -26,14 +29,16 @@ export async function countAdmins() {
 export async function listAdmins() {
   const conn = await db();
   return conn.query<AdminUserRow>(
-    `SELECT id, email, name, role, active, must_change_password, locked_until, last_login_at, created_at FROM admin_users ORDER BY active DESC, name`,
+    `SELECT u.id, u.email, u.name, u.role, u.team_role_id, tr.name AS role_name, u.active, u.must_change_password, u.locked_until, u.last_login_at, u.created_at
+       FROM admin_users u LEFT JOIN team_roles tr ON tr.id = u.team_role_id ORDER BY u.active DESC, u.name`,
   );
 }
 
 export async function getAdmin(id: string) {
   const conn = await db();
   const [row] = await conn.query<AdminUserRow>(
-    `SELECT id, email, name, role, active, must_change_password, locked_until, last_login_at, created_at, totp_enabled_at FROM admin_users WHERE id = $1`,
+    `SELECT u.id, u.email, u.name, u.role, u.team_role_id, tr.name AS role_name, u.active, u.must_change_password, u.locked_until, u.last_login_at, u.created_at, u.totp_enabled_at
+       FROM admin_users u LEFT JOIN team_roles tr ON tr.id = u.team_role_id WHERE u.id = $1`,
     [id],
   );
   return row ?? null;
@@ -41,13 +46,13 @@ export async function getAdmin(id: string) {
 
 export class DuplicateEmailError extends Error {}
 
-export async function createAdmin({ email, name, role, password, mustChange }: { email: string; name: string; role: Role; password: string; mustChange: boolean }) {
+export async function createAdmin({ email, name, role, password, mustChange, teamRoleId = null }: { email: string; name: string; role: Role; password: string; mustChange: boolean; teamRoleId?: string | null }) {
   const conn = await db();
   const hash = await hashPassword(password);
   const rows = await conn.query<{ id: string }>(
-    `INSERT INTO admin_users (email, name, role, password_hash, must_change_password) VALUES ($1, $2, $3, $4, $5)
+    `INSERT INTO admin_users (email, name, role, password_hash, must_change_password, team_role_id) VALUES ($1, $2, $3, $4, $5, $6)
      ON CONFLICT (email) DO NOTHING RETURNING id`,
-    [normaliseEmail(email), name.trim(), role, hash, mustChange],
+    [normaliseEmail(email), name.trim(), role, hash, mustChange, teamRoleId],
   );
   if (!rows[0]) throw new DuplicateEmailError("An admin with that email already exists.");
   return rows[0].id;
@@ -65,9 +70,9 @@ export async function createFirstAdmin({ email, name, password }: { email: strin
   return rows[0]?.id ?? null;
 }
 
-export async function updateAdmin(id: string, { name, role, active }: { name: string; role: Role; active: boolean }) {
+export async function updateAdmin(id: string, { name, role, active, teamRoleId = null }: { name: string; role: Role; active: boolean; teamRoleId?: string | null }) {
   const conn = await db();
-  await conn.query(`UPDATE admin_users SET name = $2, role = $3, active = $4, updated_at = now() WHERE id = $1`, [id, name.trim(), role, active]);
+  await conn.query(`UPDATE admin_users SET name = $2, role = $3, active = $4, team_role_id = $5, updated_at = now() WHERE id = $1`, [id, name.trim(), role, active, teamRoleId]);
 }
 
 export async function setPassword(id: string, password: string, mustChange: boolean) {

@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { listTeamRoles } from "@/lib/data/team-roles";
+import { builtInChoices, roleLabel } from "@/lib/team-roles";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/auth/session";
@@ -18,7 +20,7 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
   if (!u) notFound();
   const showTarget = u.role === "recruiter" || u.role === "super_admin";
   const target = showTarget ? await getTarget(u.id) : null;
-  const audit = can(me.role, "activity.view");
+  const audit = can(me, "activity.view");
   const logins = audit ? (await listLogins({ user: u.id }, { limit: 8 })).rows : [];
   const monthName = new Date(`${currentMonth()}T00:00:00Z`).toLocaleDateString("en-IN", { month: "long", year: "numeric", timeZone: "UTC" });
   return (
@@ -29,7 +31,7 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
       <PageHeader title={u.name} description={`${u.email} · added ${formatDateTime(u.created_at)} · last sign-in ${u.last_login_at ? formatDateTime(u.last_login_at) : "never"}`} />
       <div className="grid gap-6">
         <Panel title="Details and role">
-          <UserForm user={{ id: u.id, name: u.name, role: u.role, active: u.active }} self={u.id === me.id} />
+          <UserForm user={{ id: u.id, name: u.name, roleName: roleLabel(u), active: u.active }} self={u.id === me.id} choices={[...builtInChoices(), ...(await listTeamRoles())]} />
         </Panel>
         {showTarget && (
           <Panel title={`Placement target for ${monthName}`}>

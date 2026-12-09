@@ -229,6 +229,7 @@ Any date range, every table exportable as CSV: conversion by stage, time to hire
 ### Users, Settings and Activity (Super Admin)
 
 - **Users**: invite with a role, change roles, deactivate, reset passwords and two-step sign-in. Deactivating or changing a role ends the user's sessions at once.
+- **Typed-in roles**: the Role box takes any name. A built-in name (Super Admin, Recruiter / HR, Sales (SAP Practice), Viewer) works as before. A new name ("Talent Lead") asks which built-in role it *works like* and shows a checklist of permissions, pre-ticked from that role, to tick or untick. The role is kept for next time and listed under **Roles** on the Users page, where its name, permissions and description can be changed (applies at once to everyone holding it) or it can be removed once nobody holds it. Permission checks read the role's own list; "works like" sets what depends on the role itself (appearing in recruiter lists, Super Admin rules, the recruiters' own-records setting). Stored in `team_roles` (migration 12); `can()` in `src/lib/auth/permissions.ts` takes the signed-in user.
 - **Settings**: where application and enquiry emails go, whether each is emailed, the Careers fallback list, log retention (90 days to 10 years, default 730), whether Super Admins must use two-step sign-in, and whether recruiters see only their own records. An amber notice shows while emails wait to be retried.
 - **Activity**: the audit log (see section 5).
 
@@ -338,7 +339,7 @@ One Next.js application on Vercel serves both the website and the admin panel; a
 | Enquiries | `enquiries` | Contact-form submissions |
 | Work | `tasks`, `notifications`, `recruiter_targets` | To-dos, in-app notifications, monthly targets |
 | Email | `email_templates`, `email_messages`, `notification_outbox` | Templates, sent emails, retry queue |
-| Users and security | `admin_users`, `admin_sessions`, `mfa_challenges`, `admin_recovery_codes`, `rate_limits` | Accounts, hashed sessions, two-step state, per-IP limits |
+| Users and security | `admin_users`, `team_roles`, `admin_sessions`, `mfa_challenges`, `admin_recovery_codes`, `rate_limits` | Accounts, hashed sessions, two-step state, per-IP limits |
 | Audit | `activity_log`, `login_events` | Append-only |
 | System | `settings`, `schema_migrations`, `job_runs` | Settings (one JSON row); applied migrations; a ledger that makes once-a-day work run once even when jobs overlap |
 

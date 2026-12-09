@@ -21,7 +21,7 @@ export default async function PoolPage({ params, searchParams }: { params: Promi
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const pool = await getPool(id);
   if (!pool) notFound();
-  const manage = can(me.role, "talent.manage");
+  const manage = can(me, "talent.manage");
   const page = Math.max(1, Number(sp.page) || 1);
   const { rows, total } = await listCandidates({ pool: pool.id }, { page, pageSize: PAGE_SIZE, sort: "name" });
   return (

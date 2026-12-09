@@ -17,7 +17,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
   const search = { q: one(sp.q), status: one(sp.status), manager: one(sp.manager) };
   const [rows, managers] = await Promise.all([listClients(search), managerOptions()]);
   const filtered = Object.values(search).some(Boolean);
-  const editable = can(me.role, "clients.edit");
+  const editable = can(me, "clients.edit");
 
   return (
     <>

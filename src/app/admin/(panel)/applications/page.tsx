@@ -19,7 +19,7 @@ const PAGE_SIZE = 25;
 export default async function ApplicationsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const me = await requireAdmin("applications.view");
   const sp = await searchParams;
-  const showClient = can(me.role, "openings.viewClient");
+  const showClient = can(me, "openings.viewClient");
   const { filters, search, page } = applicationFilters(sp, showClient, me.id);
   const [{ rows, stats }, openings, clients, recruiters] = await Promise.all([
     listApplications(filters, { page, pageSize: PAGE_SIZE }),
@@ -28,18 +28,18 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
     recruiterOptions(),
   ]);
   // Viewer and Sales see masked contact details (M-12).
-  const contact = can(me.role, "candidates.contact");
+  const contact = can(me, "candidates.contact");
   const current = { ...search } as Record<string, string | undefined>;
   const url = (changes: Record<string, string | undefined>) => withParams("/admin/applications", current, { page: undefined, ...changes });
   const exportQuery = new URLSearchParams(Object.entries(current).filter(([, v]) => v) as [string, string][]).toString();
   const filtered = Object.values(search).some(Boolean);
   const perms: BulkPerms = {
-    status: can(me.role, "applications.update"),
-    assign: can(me.role, "applications.update"),
-    tag: can(me.role, "candidates.edit"),
-    followup: can(me.role, "candidates.edit"),
-    zip: can(me.role, "resumes.download"),
-    export: can(me.role, "applications.export"),
+    status: can(me, "applications.update"),
+    assign: can(me, "applications.update"),
+    tag: can(me, "candidates.edit"),
+    followup: can(me, "candidates.edit"),
+    zip: can(me, "resumes.download"),
+    export: can(me, "applications.export"),
   };
   const bulk = Object.values(perms).some(Boolean);
 
@@ -50,7 +50,7 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
         title="Applications"
         description="Every application from job pages, the Careers form and Upload CV."
         actions={
-          can(me.role, "applications.export") && (
+          can(me, "applications.export") && (
             <a href={`/admin/api/applications-export${exportQuery ? `?${exportQuery}` : ""}`} className="a-btn">
               <Download aria-hidden className="size-4" /> Export CSV
             </a>
@@ -246,7 +246,7 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
                       <td className="whitespace-nowrap">{a.assigned_name ?? <span className="text-muted">—</span>}</td>
                       <td>
                         {a.resume_path ? (
-                          can(me.role, "resumes.download") ? (
+                          can(me, "resumes.download") ? (
                             <a href={`/admin/api/resume/${a.id}`} className="inline-flex items-center gap-1 text-brand-600 hover:underline">
                               <Download aria-hidden className="size-3.5" /> Download
                             </a>

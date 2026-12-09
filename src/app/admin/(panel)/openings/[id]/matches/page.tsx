@@ -13,12 +13,12 @@ export const metadata: Metadata = { title: "Matching candidates" };
 
 export default async function MatchesPage({ params }: { params: Promise<{ id: string }> }) {
   const me = await requireAdmin("applications.view");
-  if (!can(me.role, "openings.view")) notFound();
+  if (!can(me, "openings.view")) notFound();
   const { id } = await params;
   const result = await matchCandidatesForOpening(id, 30);
   if (!result) notFound();
   const { opening: o, terms, matches, applied, considered } = result;
-  const canForward = can(me.role, "applications.update") && o.status !== "closed";
+  const canForward = can(me, "applications.update") && o.status !== "closed";
 
   return (
     <>

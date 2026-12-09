@@ -29,16 +29,16 @@ export default async function ApplicationPage({ params, searchParams }: { params
   const superAdmin = me.role === "super_admin";
   if (!a) notFound();
   // Viewer and Sales don't contact candidates: they see masked details (M-12).
-  const contact = can(me.role, "candidates.contact");
+  const contact = can(me, "candidates.contact");
   if (!contact) {
     a.email = maskEmail(a.email);
     a.phone = maskPhone(a.phone);
     if (a.details?.submittedPhone) a.details = { ...a.details, submittedPhone: maskPhone(String(a.details.submittedPhone)) };
   }
-  const showClient = can(me.role, "openings.viewClient");
-  const editable = can(me.role, "applications.update");
+  const showClient = can(me, "openings.viewClient");
+  const editable = can(me, "applications.update");
   const isPdf = a.resume_path?.endsWith(".pdf");
-  const canInterview = can(me.role, "interviews.manage");
+  const canInterview = can(me, "interviews.manage");
   const [recruiters, interviews, interviewers] = await Promise.all([
     editable ? recruiterOptions() : Promise.resolve([]),
     listInterviews({ applicationId: a.id }, 50),
@@ -126,7 +126,7 @@ export default async function ApplicationPage({ params, searchParams }: { params
 
           <Panel title="Resume">
             {a.resume_path ? (
-              can(me.role, "resumes.download") ? (
+              can(me, "resumes.download") ? (
                 <div className="flex flex-wrap items-center gap-3">
                   <span className="min-w-0 truncate text-sm">{a.resume_name || "Resume"}</span>
                   {a.resume_size ? <span className="text-xs text-muted">{Math.max(1, Math.round(a.resume_size / 1024))} KB</span> : null}
@@ -268,7 +268,7 @@ export default async function ApplicationPage({ params, searchParams }: { params
             )}
           </Panel>
 
-          {can(me.role, "applications.delete") && a.status !== "hired" && (
+          {can(me, "applications.delete") && a.status !== "hired" && (
             <Panel title="Delete">
               <p className="mb-3 text-sm text-muted">Removes this application, its notes and its stored resume. Use this for data-deletion requests.</p>
               <ConfirmButton action={deleteApplicationAction} hidden={{ id: a.id }} confirm={`Delete application #${a.number} from ${a.full_name}? This can't be undone.`}>

@@ -582,4 +582,27 @@ export const MIGRATIONS: { version: number; statements: string[] }[] = [
        )`,
     ],
   },
+  {
+    // Team roles typed in by a Super Admin ("Talent Lead", "HR Executive"...), each with
+    // the permissions ticked for it. `access` is the built-in role it works like, kept in
+    // admin_users.role for what depends on the role itself (recruiter lists, Super Admin
+    // rules); permission checks read the role's own `permissions`.
+    // Rollback: ALTER TABLE admin_users DROP COLUMN team_role_id; DROP TABLE team_roles;
+    // DELETE FROM schema_migrations WHERE version = 12.
+    version: 12,
+    statements: [
+      `CREATE TABLE team_roles (
+         id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+         name text NOT NULL,
+         access text NOT NULL CHECK (access IN ('super_admin','recruiter','sales','viewer')),
+         description text NOT NULL DEFAULT '',
+         permissions text[] NOT NULL DEFAULT '{}',
+         created_by uuid REFERENCES admin_users(id) ON DELETE SET NULL,
+         created_at timestamptz NOT NULL DEFAULT now(),
+         updated_at timestamptz NOT NULL DEFAULT now()
+       )`,
+      `CREATE UNIQUE INDEX team_roles_name ON team_roles (lower(name))`,
+      `ALTER TABLE admin_users ADD COLUMN team_role_id uuid REFERENCES team_roles(id) ON DELETE SET NULL`,
+    ],
+  },
 ];

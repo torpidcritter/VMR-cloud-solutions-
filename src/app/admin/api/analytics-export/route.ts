@@ -27,7 +27,7 @@ export async function GET(req: Request) {
   const section = (SECTIONS as readonly string[]).includes(sp.section) ? (sp.section as (typeof SECTIONS)[number]) : null;
   if (!section) return new NextResponse("Unknown report.", { status: 400 });
   // Client figures are confidential to roles that may see client names.
-  if (section === "clients" && !(can(me.role, "openings.viewClient") && can(me.role, "clients.view"))) return new NextResponse("Your role doesn't allow this.", { status: 403 });
+  if (section === "clients" && !(can(me, "openings.viewClient") && can(me, "clients.view"))) return new NextResponse("Your role doesn't allow this.", { status: 403 });
   const range = analyticsRange({ from: sp.from, to: sp.to, range: sp.from || sp.to ? undefined : "all" });
   const r = { from: range.from, to: range.to };
 

@@ -14,8 +14,8 @@ export default async function OpeningsPage({ searchParams }: { searchParams: Pro
   const sp = await searchParams;
   const q = (sp.q ?? "").slice(0, 100);
   const rows = await listOpenings({ status: sp.status, q });
-  const showClient = can(me.role, "openings.viewClient");
-  const editable = can(me.role, "openings.edit");
+  const showClient = can(me, "openings.viewClient");
+  const editable = can(me, "openings.edit");
   const today = new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
 
   return (

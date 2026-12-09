@@ -22,7 +22,7 @@ const DUE = [
 export default async function TasksPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const me = await requireAdmin();
   const sp = await searchParams;
-  const manage = can(me.role, "tasks.manage");
+  const manage = can(me, "tasks.manage");
   // Without tasks.manage a person only ever sees their own list.
   const who = manage ? (one(sp.who) ?? "me") : "me";
   const status = one(sp.status) === "done" ? "done" : "open";

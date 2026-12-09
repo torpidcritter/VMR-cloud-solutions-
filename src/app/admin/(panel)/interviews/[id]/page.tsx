@@ -20,7 +20,7 @@ export default async function InterviewPage({ params }: { params: Promise<{ id: 
   const me = await requireAdmin("applications.view");
   const i = await getInterview((await params).id);
   if (!i) notFound();
-  const manage = can(me.role, "interviews.manage");
+  const manage = can(me, "interviews.manage");
   const onPanel = i.panel.some((p) => p.id === me.id);
   const mine = i.feedback.find((f) => f.user_id === me.id);
   const canFeedback = (onPanel || manage) && i.status !== "cancelled";
@@ -123,8 +123,8 @@ export default async function InterviewPage({ params }: { params: Promise<{ id: 
               <div>
                 <dt className="text-muted">Candidate contact</dt>
                 <dd className="mt-0.5 break-all font-medium">
-                  {can(me.role, "candidates.contact") ? i.candidate_email : maskEmail(i.candidate_email)}
-                  {i.candidate_phone ? ` · ${can(me.role, "candidates.contact") ? i.candidate_phone : maskPhone(i.candidate_phone)}` : ""}
+                  {can(me, "candidates.contact") ? i.candidate_email : maskEmail(i.candidate_email)}
+                  {i.candidate_phone ? ` · ${can(me, "candidates.contact") ? i.candidate_phone : maskPhone(i.candidate_phone)}` : ""}
                 </dd>
               </div>
               {i.notes && (
