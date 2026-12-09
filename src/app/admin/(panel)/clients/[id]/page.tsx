@@ -27,12 +27,12 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
   const c = await getClient(id);
   if (!c) notFound();
   await logView(me.id, "client", c.id, `Viewed client ${c.name}`);
-  const editable = can(me.role, "clients.edit");
+  const editable = can(me, "clients.edit");
   const editing = editable && one(sp.edit) === "1";
   // Which openings belong to a client is confidential to roles that may see client names on openings.
-  const seeOpenings = can(me.role, "openings.viewClient");
-  const canOpen = can(me.role, "openings.edit");
-  const canManageTasks = can(me.role, "tasks.manage");
+  const seeOpenings = can(me, "openings.viewClient");
+  const canOpen = can(me, "openings.edit");
+  const canManageTasks = can(me, "tasks.manage");
   const [contacts, requirements, openings, events, managers, tasks, taskOwners] = await Promise.all([
     listContacts(c.id),
     listRequirements(c.id),
@@ -67,7 +67,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
                 <ExternalLink aria-hidden className="size-4" /> Website
               </a>
             )}
-            {can(me.role, "activity.view") && (
+            {can(me, "activity.view") && (
               <Link href={`/admin/activity?entity=client&id=${c.id}`} className="a-btn">
                 <History aria-hidden className="size-4" /> Audit trail
               </Link>
@@ -369,7 +369,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
                 <div>
                   <dt className="text-muted">Came from</dt>
                   <dd>
-                    {can(me.role, "enquiries.view") ? (
+                    {can(me, "enquiries.view") ? (
                       <Link href={`/admin/enquiries/${c.enquiry_id}`} className="text-brand-600 hover:underline">
                         Website enquiry #{c.enquiry_number}
                       </Link>
@@ -380,7 +380,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
                 </div>
               )}
             </dl>
-            {can(me.role, "clients.delete") && (
+            {can(me, "clients.delete") && (
               <div className="mt-5 border-t border-line pt-4">
                 {seeOpenings && openings.length ? (
                   <p className="text-xs text-muted">A client with openings can&apos;t be deleted.</p>

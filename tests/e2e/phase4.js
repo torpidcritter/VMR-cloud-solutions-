@@ -20,7 +20,7 @@ const toast = (p, text) => p.waitForSelector(`text=${text}`, { timeout: 10000 })
   ok('nav has Clients and the bell', [(await p.textContent('aside nav')).includes('Clients'), await p.locator('a[href="/admin/notifications"]').count()], [true, 1]);
 
   // A sales user to be the account manager
-  await p.goto(B + '/admin/users'); await p.fill('#name', 'Sam Sales'); await p.fill('#email', 'sam.sales@example.test'); await p.selectOption('#role', 'sales');
+  await p.goto(B + '/admin/users'); await p.fill('#name', 'Sam Sales'); await p.fill('#email', 'sam.sales@example.test'); await p.fill('#role', 'Sales (SAP Practice)');
   await p.click('button:has-text("Add user")'); await p.waitForSelector('[role=status]');
   const temp = (await p.textContent('[role=status]')).match(/temporary password (\S+)\./)[1];
 

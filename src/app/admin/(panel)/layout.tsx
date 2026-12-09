@@ -62,7 +62,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
   if (me.role === "super_admin" && !me.mfaEnabled && (await getSettings()).requireMfaForSuperAdmins) redirect("/admin/security?required=1");
   const groups: NavGroup[] = NAV.map((g) => ({
     label: g.label,
-    items: g.items.filter((n) => can(me.role, n.perm)).map((n) => ({ href: n.href, label: n.label, icon: n.icon })),
+    items: g.items.filter((n) => can(me, n.perm)).map((n) => ({ href: n.href, label: n.label, icon: n.icon })),
   })).filter((g) => g.items.length);
   const unread = await unreadCount(me.id).catch(() => 0);
   const initials = me.name
@@ -104,7 +104,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
                 <div className="px-3 py-2">
                   <p className="truncate text-sm font-semibold">{me.name}</p>
                   <p className="truncate text-xs text-muted">{me.email}</p>
-                  <p className="mt-1 text-xs font-medium text-brand-600">{ROLE_LABELS[me.role]}</p>
+                  <p className="mt-1 text-xs font-medium text-brand-600">{me.roleName ?? ROLE_LABELS[me.role]}</p>
                 </div>
                 <a href="/" target="_blank" rel="noreferrer" className="block rounded-lg px-3 py-2 text-sm hover:bg-surface">
                   View website

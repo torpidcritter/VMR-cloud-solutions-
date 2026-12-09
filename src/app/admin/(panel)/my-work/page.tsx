@@ -89,7 +89,7 @@ export default async function MyWorkPage() {
               </Link>
             }
           >
-            <TaskList tasks={soon} meId={me.id} canManage={can(me.role, "tasks.manage")} showOwner={false} empty={openTasks.length ? "Nothing due in the next 7 days." : "No open tasks."} />
+            <TaskList tasks={soon} meId={me.id} canManage={can(me, "tasks.manage")} showOwner={false} empty={openTasks.length ? "Nothing due in the next 7 days." : "No open tasks."} />
           </Panel>
 
           <Panel title="Follow-ups due" bodyClass="">

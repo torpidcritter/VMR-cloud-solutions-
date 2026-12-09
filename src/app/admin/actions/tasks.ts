@@ -27,9 +27,9 @@ export async function createTaskAction(_: ActionState, form: FormData): Promise<
   const me = await assertAdmin();
   const { data, errors } = parseTask(fields(form), me.id);
   if (Object.keys(errors).length) return { errors, error: "Please fix the highlighted fields." };
-  if (data.owner_id !== me.id && !can(me.role, "tasks.manage")) return { error: "Your role can only add tasks for yourself." };
+  if (data.owner_id !== me.id && !can(me, "tasks.manage")) return { error: "Your role can only add tasks for yourself." };
   // Client links are only for people who can see clients.
-  if (data.client_id && !can(me.role, "clients.view")) data.client_id = null;
+  if (data.client_id && !can(me, "clients.view")) data.client_id = null;
   const id = await createTask(data, me.id);
   if (!id) return { errors: { owner_id: "Choose an active team member." }, error: "That person can't be given tasks." };
   const t = await getTask(id);
@@ -43,7 +43,7 @@ async function mayChange(id: string) {
   const me = await assertAdmin();
   const t = await getTask(id);
   if (!t) return { me, t: null, allowed: false };
-  const allowed = t.owner_id === me.id || t.created_by === me.id || can(me.role, "tasks.manage");
+  const allowed = t.owner_id === me.id || t.created_by === me.id || can(me, "tasks.manage");
   return { me, t, allowed };
 }
 
@@ -64,7 +64,7 @@ export async function updateTaskAction(_: ActionState, form: FormData): Promise<
   if (!allowed) return { error: "Only the task's owner or creator can change it." };
   const { data, errors } = parseTask(fields(form), t.owner_id);
   if (Object.keys(errors).length) return { errors, error: "Please fix the highlighted fields." };
-  if (data.owner_id !== t.owner_id && !can(me.role, "tasks.manage")) return { error: "Your role can't hand tasks to other people." };
+  if (data.owner_id !== t.owner_id && !can(me, "tasks.manage")) return { error: "Your role can't hand tasks to other people." };
   await updateTask(t.id, data);
   if (data.owner_id !== t.owner_id) await notify([data.owner_id], me.id, "task", `${me.name} gave you a task: ${data.title}`, "/admin/tasks");
   await logActivity(me.id, "update", "task", t.id, `Updated task "${data.title}"`);

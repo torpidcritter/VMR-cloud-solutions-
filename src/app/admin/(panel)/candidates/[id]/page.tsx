@@ -47,21 +47,21 @@ export default async function CandidatePage({
   if (!c) notFound();
   await logView(me.id, "candidate", c.id, `Viewed the profile of ${c.full_name}`);
   // Viewer and Sales don't contact candidates: they see masked details (M-12).
-  const contact = can(me.role, "candidates.contact");
+  const contact = can(me, "candidates.contact");
   if (!contact) {
     c.email = maskEmail(c.email);
     c.phone = maskPhone(c.phone);
   }
-  const editable = can(me.role, "candidates.edit");
-  const canMerge = can(me.role, "candidates.merge");
-  const canDownload = can(me.role, "resumes.download");
+  const editable = can(me, "candidates.edit");
+  const canMerge = can(me, "candidates.merge");
+  const canDownload = can(me, "resumes.download");
   const editing = editable && one(sp.edit) === "1";
   const kind = (KINDS as readonly string[]).includes(one(sp.kind) ?? "") ? one(sp.kind) : undefined;
-  const canPool = can(me.role, "talent.manage");
-  const canForward = can(me.role, "applications.update");
-  const canEmail = can(me.role, "email.send");
+  const canPool = can(me, "talent.manage");
+  const canForward = can(me, "applications.update");
+  const canEmail = can(me, "email.send");
   const mailReady = isMailConfigured();
-  const canManageTasks = can(me.role, "tasks.manage");
+  const canManageTasks = can(me, "tasks.manage");
   const [recruiters, interviews, files, pools, allPools, matches, emails, templates, compose, tasks, taskOwners] = await Promise.all([
     editable ? recruiterOptions() : Promise.resolve([]),
     listInterviews({ candidateId: c.id }, 50),
@@ -114,12 +114,12 @@ export default async function CandidatePage({
         }
         actions={
           <>
-            {can(me.role, "activity.view") && (
+            {can(me, "activity.view") && (
               <Link href={`/admin/activity?entity=candidate&id=${c.id}`} className="a-btn">
                 <History aria-hidden className="size-4" /> Audit trail
               </Link>
             )}
-            {can(me.role, "candidates.export") && (
+            {can(me, "candidates.export") && (
               <a href={`/admin/api/candidate-export/${c.id}`} className="a-btn" title="Everything held about this candidate, as a file, for a data access request">
                 <Download aria-hidden className="size-4" /> Export data
               </a>

@@ -73,7 +73,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
   const me = await requireAdmin("analytics.view");
   const sp = await searchParams;
   const range = analyticsRange({ range: one(sp.range), from: one(sp.from), to: one(sp.to) });
-  const withClients = can(me.role, "openings.viewClient") && can(me.role, "clients.view");
+  const withClients = can(me, "openings.viewClient") && can(me, "clients.view");
   const a = await analytics({ from: range.from, to: range.to }, { withClients });
   const q = new URLSearchParams(Object.entries({ from: range.from, to: range.to }).filter(([, v]) => v) as [string, string][]).toString();
   const csv = (section: string) => (

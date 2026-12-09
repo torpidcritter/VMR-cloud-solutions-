@@ -18,8 +18,8 @@ export default async function EnquiryPage({ params }: { params: Promise<{ id: st
   const me = await requireAdmin("enquiries.view");
   const e = await getEnquiry((await params).id);
   if (!e) notFound();
-  const editable = can(me.role, "enquiries.update");
-  const seeClients = can(me.role, "clients.view");
+  const editable = can(me, "enquiries.update");
+  const seeClients = can(me, "clients.view");
   const client = seeClients ? await clientForEnquiry(e.id) : null;
   const facts: [string, string][] = [
     ["Company", e.company],
@@ -55,7 +55,7 @@ export default async function EnquiryPage({ params }: { params: Promise<{ id: st
                 <Building2 aria-hidden className="size-4" /> Client: {client.name}
               </Link>
             ) : (
-              can(me.role, "clients.edit") && (
+              can(me, "clients.edit") && (
                 <form action={clientFromEnquiryAction}>
                   <input type="hidden" name="id" value={e.id} />
                   <SubmitButton className="a-btn" pendingLabel="Creating…">

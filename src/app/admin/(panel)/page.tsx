@@ -24,7 +24,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         title={`Welcome, ${first}`}
         description="Live figures from the website: applications, openings and enquiries."
         actions={
-          can(me.role, "openings.edit") && (
+          can(me, "openings.edit") && (
             <Link href="/admin/openings/new" className="a-btn a-btn-primary">
               Post a job opening
             </Link>

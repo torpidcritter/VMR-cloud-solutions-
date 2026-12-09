@@ -51,7 +51,7 @@ export async function POST(req: Request) {
     throw err;
   }
   const form = await req.formData();
-  const ids = await bulkSelection(form, can(me.role, "openings.viewClient"), me.id, 500);
+  const ids = await bulkSelection(form, can(me, "openings.viewClient"), me.id, 500);
   const refs = await resumeRefs(ids);
   if (!refs.length) return new NextResponse("None of the selected applications has a resume on file.", { status: 404 });
 

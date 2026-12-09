@@ -32,7 +32,7 @@ export async function bulkApplicationsAction(form: FormData): Promise<BulkResult
     if (err instanceof ForbiddenError) return { ok: false, error: err.message };
     throw err;
   }
-  const ids = await bulkSelection(form, can(me.role, "openings.viewClient"), me.id, BULK_LIMIT);
+  const ids = await bulkSelection(form, can(me, "openings.viewClient"), me.id, BULK_LIMIT);
   if (!ids.length) return { ok: false, error: "Select at least one application." };
   const value = String(form.get("value") ?? "").trim();
   const of = `of ${plural(ids.length, "application")}`;

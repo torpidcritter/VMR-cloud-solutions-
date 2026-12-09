@@ -25,6 +25,10 @@ export type AdminUser = {
   email: string;
   name: string;
   role: Role;
+  /** The role name shown for this person: a typed-in team role, or the built-in label. */
+  roleName?: string;
+  /** The typed-in role's own permissions; when absent, the built-in role's apply. */
+  permissions?: Permission[] | null;
   mustChangePassword: boolean;
   /** Two-step sign-in (authenticator app) is on for this account. */
   mfaEnabled?: boolean;
@@ -207,25 +211,26 @@ export const currentAdmin = cache(async (): Promise<AdminUser | null> => {
   if (!token) return null;
   const conn = await db();
   // Each request counts as activity; a session idle for IDLE_MINUTES no longer matches.
-  const [u] = await conn.query<{ id: string; email: string; name: string; role: Role; must_change_password: boolean; mfa: boolean }>(
+  const [u] = await conn.query<{ id: string; email: string; name: string; role: Role; role_name: string | null; permissions: Permission[] | null; must_change_password: boolean; mfa: boolean }>(
     `WITH s AS (
        UPDATE admin_sessions SET last_seen_at = now()
         WHERE id = $1 AND expires_at > now() AND last_seen_at > now() - ($2::int * interval '1 minute')
         RETURNING user_id
      )
-     SELECT u.id, u.email, u.name, u.role, u.must_change_password, u.totp_enabled_at IS NOT NULL AS mfa
+     SELECT u.id, u.email, u.name, u.role, tr.name AS role_name, tr.permissions, u.must_change_password, u.totp_enabled_at IS NOT NULL AS mfa
        FROM s JOIN admin_users u ON u.id = s.user_id
+       LEFT JOIN team_roles tr ON tr.id = u.team_role_id
       WHERE u.active`,
     [sha256(token), IDLE_MINUTES],
   );
-  return u ? { id: u.id, email: u.email, name: u.name, role: u.role, mustChangePassword: u.must_change_password, mfaEnabled: !!u.mfa } : null;
+  return u ? { id: u.id, email: u.email, name: u.name, role: u.role, roleName: u.role_name ?? undefined, permissions: u.permissions ?? null, mustChangePassword: u.must_change_password, mfaEnabled: !!u.mfa } : null;
 });
 
 /** For admin pages: redirects to sign-in, or to the dashboard when not allowed. */
 export async function requireAdmin(permission?: Permission): Promise<AdminUser> {
   const user = await currentAdmin();
   if (!user) redirect("/admin/login");
-  if (permission && !can(user.role, permission)) redirect("/admin?denied=1");
+  if (permission && !can(user, permission)) redirect("/admin?denied=1");
   return user;
 }
 
@@ -235,6 +240,6 @@ export class ForbiddenError extends Error {}
 export async function assertAdmin(permission?: Permission): Promise<AdminUser> {
   const user = await currentAdmin();
   if (!user) throw new ForbiddenError("Please sign in again.");
-  if (permission && !can(user.role, permission)) throw new ForbiddenError("Your role doesn't allow this.");
+  if (permission && !can(user, permission)) throw new ForbiddenError("Your role doesn't allow this.");
   return user;
 }

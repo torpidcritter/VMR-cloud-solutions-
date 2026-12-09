@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "New opening" };
 export default async function NewOpeningPage({ searchParams }: { searchParams: Promise<{ requirement?: string }> }) {
   const me = await requireAdmin("openings.edit");
   const sp = await searchParams;
-  const showClient = can(me.role, "openings.viewClient");
+  const showClient = can(me, "openings.viewClient");
   const [recruiters, names, req, roles] = await Promise.all([
     recruiterOptions(),
     showClient ? clientNames() : Promise.resolve([]),
