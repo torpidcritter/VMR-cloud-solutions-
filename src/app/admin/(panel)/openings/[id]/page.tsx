@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getSiteRoles } from "@/lib/data/site-roles";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/auth/session";
@@ -22,11 +23,12 @@ export default async function OpeningPage({ params, searchParams }: { params: Pr
   const editable = can(me.role, "openings.edit");
   const showClient = can(me.role, "openings.viewClient");
   const showClientRecord = showClient && can(me.role, "clients.view");
-  const [assigned, recruiters, names, client] = await Promise.all([
+  const [assigned, recruiters, names, client, roles] = await Promise.all([
     getOpeningRecruiters(o.id),
     recruiterOptions(),
     editable && showClient ? clientNames() : Promise.resolve([]),
     showClientRecord ? clientOfOpening(o.id) : Promise.resolve(null),
+    getSiteRoles(),
   ]);
   const assignedNames = recruiters.filter((r) => assigned.includes(r.id)).map((r) => r.name);
 
@@ -127,6 +129,7 @@ export default async function OpeningPage({ params, searchParams }: { params: Pr
           }}
           recruiterChoices={recruiters}
           clientNames={names}
+        moduleNames={roles.groups.flatMap((g) => g.roles.map((r) => r.code))}
         />
       ) : (
         <div className="card grid gap-3 p-5 text-sm">

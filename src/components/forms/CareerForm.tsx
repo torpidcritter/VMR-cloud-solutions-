@@ -3,14 +3,17 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { ArrowRight, CheckCircle2, FileText, Loader2, Upload, X } from "lucide-react";
 import { describedBy, Field, Honeypot } from "./Field";
-import { experienceOptions, positionOptions, validateApplication, type Errors, newSubmissionId } from "@/lib/forms";
+import { experienceOptions, positionOptions as builtInPositions, validateApplication, type Errors, newSubmissionId } from "@/lib/forms";
 import { site } from "@/content/site";
 
 type Status = "idle" | "sending" | "success" | "error";
 
-/** `opening` is set on a job page: the position is fixed to that job. */
-export function CareerForm({ opening }: { opening?: { id: string; title: string } } = {}) {
-  const fixed = opening ? { fixedPosition: opening.title } : {};
+/**
+ * `opening` is set on a job page: the position is fixed to that job.
+ * Otherwise `positions` is the current list from the admin panel (Website roles).
+ */
+export function CareerForm({ opening, positions = builtInPositions }: { opening?: { id: string; title: string }; positions?: readonly string[] } = {}) {
+  const fixed = opening ? { fixedPosition: opening.title } : { positions };
   const [status, setStatus] = useState<Status>("idle");
   const [errors, setErrors] = useState<Errors>({});
   const [serverError, setServerError] = useState("");
@@ -121,7 +124,7 @@ export function CareerForm({ opening }: { opening?: { id: string; title: string 
           <option value="" disabled>
             Select a position
           </option>
-          {positionOptions.map((o) => (
+          {positions.map((o) => (
             <option key={o}>{o}</option>
           ))}
         </select>

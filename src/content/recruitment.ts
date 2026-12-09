@@ -161,14 +161,6 @@ export const sapAreaGroups: SapAreaGroup[] = [
   },
 ];
 
-/** Every SAP area as a "SAP X" label, used by the CV form. */
-export const sapSpecialisations = [
-  ...sapAreaGroups.flatMap((g) => g.areas.map((a) => (a.code === "S/4HANA" ? "SAP S/4HANA" : `SAP ${a.code}`))),
-  "SAP Project / Programme Management",
-  "SAP Solution Architecture",
-  "Other SAP area",
-];
-
 export const audiencePaths = {
   employers: {
     eyebrow: "For employers",

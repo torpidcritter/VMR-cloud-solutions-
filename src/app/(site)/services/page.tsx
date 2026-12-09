@@ -1,12 +1,16 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { RecruitmentServiceDetails, SapAreasGrid } from "@/components/sections/recruitment";
+import { RecruitmentServiceDetails } from "@/components/sections/recruitment";
+import { SapAreasGrid } from "@/components/sections/SapAreasGrid";
 import { ApproachSteps, CtaBand, PageHero, ServiceCard } from "@/components/sections/shared";
 import { serviceIcons } from "@/components/ui/icons";
 import { Section, SectionHeading } from "@/components/ui/Section";
 import { recruitmentPositioning, recruitmentServices } from "@/content/recruitment";
 import { services } from "@/content/services";
 import { pageMetadata } from "@/lib/seo";
+
+// The roles shown here are edited in the admin panel (Website roles); saving refreshes this page straight away.
+export const revalidate = 300;
 
 export const metadata = pageMetadata({
   title: "Our Services",

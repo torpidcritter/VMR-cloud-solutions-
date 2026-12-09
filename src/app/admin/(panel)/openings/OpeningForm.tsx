@@ -30,11 +30,14 @@ export function OpeningForm({
   values,
   recruiterChoices = [],
   clientNames = [],
+  moduleNames = [],
   requirementId,
 }: {
   values: OpeningFormValues;
   recruiterChoices?: { id: string; name: string }[];
   clientNames?: string[];
+  /** SAP areas from Website roles, offered as suggestions. */
+  moduleNames?: string[];
   requirementId?: string;
 }) {
   return (
@@ -74,7 +77,14 @@ export function OpeningForm({
             <section className="card grid gap-4 p-5 sm:grid-cols-2">
               <h2 className="text-sm font-semibold sm:col-span-2">The role</h2>
               <div className="sm:col-span-2">{input("title", "Job title", { maxLength: 160, placeholder: "e.g. SAP S/4HANA FICO Consultant" })}</div>
-              {input("sap_module", "SAP module or skill area", { maxLength: 80, placeholder: "e.g. FICO, ABAP, Java" })}
+              <div>
+                {input("sap_module", "SAP module or skill area", { maxLength: 80, placeholder: "e.g. FICO, ABAP, Java", list: "sap-modules", autoComplete: "off" })}
+                <datalist id="sap-modules">
+                  {moduleNames.map((n) => (
+                    <option key={n} value={n} />
+                  ))}
+                </datalist>
+              </div>
               {select("employment_type", "Employment type", EMPLOYMENT_TYPES)}
               {select("experience", "Experience", OPENING_EXPERIENCE)}
               {input("min_experience_years", "Minimum experience in years (optional)", { inputMode: "decimal", maxLength: 5 }, "Used to match candidates from the Talent Bank.")}

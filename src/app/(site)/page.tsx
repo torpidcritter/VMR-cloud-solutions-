@@ -12,6 +12,9 @@ import { pillars, stats } from "@/content/company";
 import { recruitmentPositioning } from "@/content/recruitment";
 import { site } from "@/content/site";
 
+// The roles shown here are edited in the admin panel (Website roles); saving refreshes this page straight away.
+export const revalidate = 300;
+
 export default function HomePage() {
   return (
     <>

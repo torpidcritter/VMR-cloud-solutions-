@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { getSiteRoles } from "@/lib/data/site-roles";
+import { positionChoices } from "@/lib/site-roles";
 import { RESUME_TYPES, validateApplication } from "@/lib/forms";
 import { CONSENT_VERSION, fileExtension, type CvExtension } from "@/lib/cv";
 import { inspectCvFile } from "@/lib/file-check";
@@ -43,7 +45,7 @@ export async function POST(req: Request) {
 
   const resume = form.get("resume");
   const file = resume instanceof File ? resume : null;
-  const { data, errors } = validateApplication(fields, file, opening ? { fixedPosition: opening.title } : {});
+  const { data, errors } = validateApplication(fields, file, opening ? { fixedPosition: opening.title } : { positions: positionChoices(await getSiteRoles()) });
   if (Object.keys(errors).length) return NextResponse.json({ ok: false, errors }, { status: 422 });
 
   const buffer = Buffer.from(await file!.arrayBuffer());

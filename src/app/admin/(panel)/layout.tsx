@@ -42,6 +42,7 @@ const NAV: { label: string; items: (NavItem & { perm: Permission })[] }[] = [
     items: [
       { href: "/admin/clients", label: "Clients", icon: "clients", perm: "clients.view" },
       { href: "/admin/openings", label: "Job Openings", icon: "openings", perm: "openings.view" },
+      { href: "/admin/website-roles", label: "Website roles", icon: "roles", perm: "settings.manage" },
       { href: "/admin/enquiries", label: "Enquiries", icon: "enquiries", perm: "enquiries.view" },
     ],
   },

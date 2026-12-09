@@ -2,9 +2,9 @@
  * Form definitions shared by the browser (instant validation) and the
  * server (authoritative validation). Keep both in sync by using only this.
  */
-import { careerAreas } from "@/content/company";
 import { services } from "@/content/services";
 import { recruitmentServices } from "@/content/recruitment";
+import { defaultSiteRoles, positionChoices } from "@/lib/site-roles";
 
 export const recruitmentServiceOptions = recruitmentServices.map((s) => s.title);
 export const technologyServiceOptions = services.map((s) => s.title);
@@ -22,7 +22,8 @@ export const requirementOptions = [
   "Other",
 ];
 
-export const positionOptions = [...careerAreas, "Software Development Internship", "Other"];
+/** The built-in choices; the live ones come from the admin panel (Website roles). */
+export const positionOptions = positionChoices(defaultSiteRoles());
 
 export const experienceOptions = ["Fresher / Student", "Less than 1 year", "1–3 years", "3–5 years", "5–8 years", "8+ years"];
 
@@ -68,8 +69,13 @@ export function validateEnquiry(input: Record<string, unknown>) {
 /**
  * `fixedPosition` is set when applying to a specific job opening: the
  * position is then that opening's title instead of one of the career areas.
+ * `positions` is the current list from the admin panel.
  */
-export function validateApplication(input: Record<string, unknown>, file?: { size: number; type: string; name: string } | null, opts: { fixedPosition?: string } = {}) {
+export function validateApplication(
+  input: Record<string, unknown>,
+  file?: { size: number; type: string; name: string } | null,
+  opts: { fixedPosition?: string; positions?: readonly string[] } = {},
+) {
   const data = {
     fullName: str(input.fullName),
     email: str(input.email),
@@ -85,7 +91,7 @@ export function validateApplication(input: Record<string, unknown>, file?: { siz
   if (!EMAIL_RE.test(data.email)) errors.email = "Please enter a valid email address.";
   if (!PHONE_RE.test(data.phone)) errors.phone = "Please enter a valid phone number.";
   if (opts.fixedPosition !== undefined) data.position = opts.fixedPosition;
-  else if (!positionOptions.includes(data.position)) errors.position = "Please choose the position you're applying for.";
+  else if (!(opts.positions ?? positionOptions).includes(data.position)) errors.position = "Please choose the position you're applying for.";
   if (!experienceOptions.includes(data.experience)) errors.experience = "Please choose your experience.";
   if (data.message.length > 3000) errors.message = "Message is too long (maximum 3000 characters).";
   if (!file || file.size === 0) errors.resume = "Please attach your resume.";

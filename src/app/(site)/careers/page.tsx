@@ -3,12 +3,14 @@ import { ArrowRight, BookOpen, Code2, GraduationCap, Mail, Users } from "lucide-
 import { CareerForm } from "@/components/forms/CareerForm";
 import { PageHero } from "@/components/sections/shared";
 import { Section, SectionHeading } from "@/components/ui/Section";
-import { careerAreas, internshipAreas } from "@/content/company";
+import { internshipAreas } from "@/content/company";
 import { site } from "@/content/site";
 import { pageMetadata } from "@/lib/seo";
 import { JobCard } from "@/components/sections/jobs";
 import { listPublicOpenings } from "@/lib/data/openings";
 import { getSettings } from "@/lib/data/settings";
+import { getSiteRoles } from "@/lib/data/site-roles";
+import { positionChoices } from "@/lib/site-roles";
 
 // Job openings come from the admin panel; refresh at least every 5 minutes.
 export const revalidate = 300;
@@ -27,7 +29,8 @@ const reasons = [
 ];
 
 export default async function CareersPage() {
-  const [openings, settings] = await Promise.all([listPublicOpenings(), getSettings()]);
+  const [openings, settings, roles] = await Promise.all([listPublicOpenings(), getSettings(), getSiteRoles()]);
+  const careerAreas = roles.positions.map((p) => p.name);
   return (
     <>
       <PageHero
@@ -174,7 +177,7 @@ export default async function CareersPage() {
             </div>
           </div>
           <div data-reveal className="card p-6 shadow-[var(--shadow-card)] md:p-10 lg:col-span-8">
-            <CareerForm />
+            <CareerForm positions={positionChoices(roles)} />
           </div>
         </div>
       </Section>

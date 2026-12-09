@@ -1,27 +1,38 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { AudiencePaths, SapAreasGrid } from "@/components/sections/recruitment";
+import { AudiencePaths } from "@/components/sections/recruitment";
+import { SapAreasGrid } from "@/components/sections/SapAreasGrid";
 import { PageHero } from "@/components/sections/shared";
 import { Section, SectionHeading } from "@/components/ui/Section";
-import { recruitmentPositioning, recruitmentServices, sapAreaGroups } from "@/content/recruitment";
+import { recruitmentPositioning, recruitmentServices } from "@/content/recruitment";
+import { getSiteRoles } from "@/lib/data/site-roles";
+import { sphereLabels, totalSapRoles } from "@/lib/site-roles";
 import { pageMetadata } from "@/lib/seo";
 
-export const metadata = pageMetadata({
-  title: "SAP Expertise – SAP Areas We Recruit For",
-  description:
-    "SAP S/4HANA, HANA, BTP, FI/CO, SD, MM, PP, EWM, HCM, CRM, SCM, QM, PM, PS, BI/BW, ABAP, Fiori/UI5 and Basis: the SAP areas VMR Cloud recruits for.",
-  path: "/sap-expertise",
-});
+// The roles shown here are edited in the admin panel (Website roles); saving refreshes this page straight away.
+export const revalidate = 300;
 
-const totalAreas = sapAreaGroups.reduce((n, g) => n + g.areas.length, 0);
+export async function generateMetadata() {
+  const codes = (await getSiteRoles()).groups.flatMap((g) => g.roles.map((r) => r.code));
+  const list = codes.length > 1 ? `${codes.slice(0, -1).join(", ")} and ${codes[codes.length - 1]}` : codes.join("");
+  return pageMetadata({
+    title: "SAP Expertise – SAP Areas We Recruit For",
+    description: `SAP ${list}: the SAP areas VMR Cloud recruits for.`.slice(0, 300),
+    path: "/sap-expertise",
+  });
+}
+
 const permanent = recruitmentServices.find((s) => s.icon === "permanent")!;
 const project = recruitmentServices.find((s) => s.icon === "project")!;
 
-export default function SapExpertisePage() {
+export default async function SapExpertisePage() {
+  const roles = await getSiteRoles();
+  const totalAreas = totalSapRoles(roles);
+  const groupCount = roles.groups.length;
   return (
     <>
       <PageHero
-        visual={sapAreaGroups.flatMap((g) => g.areas.map((a) => a.code))}
+        visual={sphereLabels(roles)}
         eyebrow="SAP Expertise"
         title="SAP Areas We Recruit For."
         text={recruitmentPositioning.detail}
@@ -44,11 +55,11 @@ export default function SapExpertisePage() {
               id="areas-title"
               eyebrow="Coverage"
               title="Platforms, modules and technical specialisms."
-              text={`${totalAreas} SAP areas across four groups, from functional consultants to developers and Basis specialists.`}
+              text={`${totalAreas} SAP areas across ${groupCount} group${groupCount === 1 ? "" : "s"}, from functional consultants to developers and technical specialists.`}
             />
           </div>
           <div className="mt-12">
-            <SapAreasGrid />
+            <SapAreasGrid groups={roles.groups} />
           </div>
         </div>
       </Section>
